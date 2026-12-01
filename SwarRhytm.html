@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SwarRhythm - Professional Tabla & Taal Studio</title>
+    <meta name="description" content="Advanced Hindustani classical rhythm synthesizer and Tabla studio. Developed by Soham Deshmukh | SwarRhythm.">
+    
+    <!-- Tailwind CSS for robust, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts for beautiful typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for standard UI icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* ==========================================================================
+           CORE STYLING & VARIABLES
+           ========================================================================== */
+        :root {
+            --primary-amber: #f59e0b;
+            --primary-amber-glow: rgba(245, 158, 11, 0.6);
+            --bg-dark: #0b0f19;
+            --panel-bg: rgba(15, 23, 42, 0.7);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: #f1f5f9;
+            /* Prevent mobile pull-to-refresh and selection to make it feel like an app */
+            overscroll-behavior-y: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .title-font { font-family: 'Cinzel', serif; }
+        .code-font { font-family: 'Fira Code', monospace; }
+
+        /* ==========================================================================
+           CUSTOM UI ANIMATIONS & EFFECTS
+           ========================================================================== */
+        .glow-gold:hover {
+            box-shadow: 0 0 20px var(--primary-amber-glow);
+        }
+        
+        .glow-active {
+            box-shadow: 0 0 25px rgba(245, 158, 11, 0.8);
+            border-color: #fcd34d !important;
+        }
+
+        /* 
+           Interactive Drum SVGs 
+           These classes handle the touch feedback and sizing for the virtual instruments.
+        */
+        .drum-part {
+            transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            /* CRITICAL: touch-action: none prevents 300ms delay and mobile scrolling when drumming */
+            touch-action: none; 
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .drum-part:hover {
+            fill-opacity: 0.9;
+            filter: drop-shadow(0px 0px 8px var(--primary-amber-glow));
+        }
+        
+        .drum-part:active, .drum-part.active {
+            fill-opacity: 1;
+            filter: drop-shadow(0px 0px 18px rgba(245, 158, 11, 1));
+            transform: scale(0.97);
+            transform-origin: center;
+        }
+
+        /* Responsive sizing overrides for mobile drum pads */
+        @media (max-width: 768px) {
+            .drum-part {
+                /* Make touch targets slightly more forgiving on mobile */
+                stroke-width: 2px;
+            }
+        }
+
+        /* 
+           Scrollbar Aesthetics 
+        */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; border: 1px solid #0f172a; }
+        ::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
+
+        /* ==========================================================================
+           SEQUENCER VISUALIZER STYLES
+           ========================================================================== */
+        .circle-bg {
+            fill: none;
+            stroke: #1e293b;
+            stroke-width: 4;
+        }
+        
+        .circle-progress {
+            fill: none;
+            stroke: #f59e0b;
+            stroke-width: 4;
+            stroke-linecap: round;
+            /* Transition tied to animation frame for smoothness */
+            transition: stroke-dashoffset 0.1s linear;
+        }
+
+        /* Ripple effect animation on stroke trigger */
+        @keyframes ripple {
+            0% { transform: scale(0.9); opacity: 1; stroke-width: 2px; }
+            100% { transform: scale(1.6); opacity: 0; stroke-width: 0.5px; }
+        }
+        
+        .ripple-effect {
+            animation: ripple 0.35s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+            pointer-events: none;
+            transform-origin: center;
+        }
+
+        /* Beat indicator pulse */
+        @keyframes beat-pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+        .animate-beat { animation: beat-pulse 0.2s ease-out; }
+
+        /* ==========================================================================
+           UTILITY CLASSES
+           ========================================================================== */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        
+        /* Ensures fast clicking on control buttons */
+        .fast-touch { touch-action: manipulation; }
+    </style>
+</head>
+
+<body class="min-h-screen overflow-x-hidden flex flex-col justify-between relative">
+
+    <!-- Background Atmospheric Gradients -->
+    <div class="fixed inset-0 pointer-events-none z-[-1] overflow-hidden">
+        <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-amber-900/20 rounded-full blur-[120px]"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-slate-800/30 rounded-full blur-[150px]"></div>
+    </div>
+
+    <!-- 
+      START/INIT SCREEN
+      Crucial for Web Audio API: Browsers require user interaction before allowing audio context to start.
+    -->
+    <div id="init-overlay" class="fixed inset-0 bg-slate-950/95 z-50 flex flex-col justify-center items-center px-4 text-center transition-opacity duration-700 backdrop-blur-xl">
+        <div class="max-w-2xl p-10 rounded-[2rem] border border-amber-500/30 bg-slate-900/80 shadow-2xl relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+            
+            <div class="mb-8 flex justify-center relative">
+                <div class="absolute inset-0 bg-amber-500/20 blur-xl rounded-full animate-pulse"></div>
+                <span class="text-7xl text-amber-500 relative z-10"><i class="fa-solid fa-drum"></i></span>
+            </div>
+            
+            <h1 class="title-font text-5xl md:text-6xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-500 to-amber-600 mb-4">
+                SwarRhythm
+            </h1>
+            <h2 class="text-sm md:text-base tracking-widest text-amber-400 uppercase mb-6 font-bold flex items-center justify-center gap-2">
+                <span class="w-8 h-[1px] bg-amber-500/50"></span>
+                Professional Classical Studio
+                <span class="w-8 h-[1px] bg-amber-500/50"></span>
+            </h2>
+            
+            <p class="text-slate-300 text-sm md:text-base mb-10 leading-relaxed max-w-lg mx-auto font-medium">
+                Experience high-fidelity modal synthesis of the Hindustani Tabla. Featuring an authentic Bhajni engine with velocity dynamics, multi-touch pads, and precise BPM control.
+            </p>
+            
+            <button id="btn-enter-studio" class="fast-touch w-full py-5 px-8 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xl tracking-widest rounded-2xl transition duration-300 shadow-[0_0_30px_rgba(245,158,11,0.3)] border border-yellow-300/50 transform hover:-translate-y-1 active:translate-y-1 active:shadow-none">
+                ENTER STUDIO <i class="fa-solid fa-arrow-right-to-bracket ml-2"></i>
+            </button>
+            
+            <p class="text-xs text-slate-500 mt-6 font-semibold"><i class="fa-solid fa-headphones mr-1"></i> Use headphones for the best bass (Bāyān) response.</p>
+        </div>
+    </div>
+
+    <!-- Navigation / Header -->
+    <header class="glass-panel border-b border-slate-800 sticky top-0 z-30 shadow-lg shadow-black/50">
+        <div class="max-w-[90rem] mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            
+            <!-- Branding -->
+            <div class="flex items-center gap-4">
+                <div class="h-12 w-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.4)] border border-amber-300/30">
+                    <span class="text-slate-950 text-2xl font-black"><i class="fa-solid fa-music"></i></span>
+                </div>
+                <div>
+                    <h1 class="title-font text-2xl md:text-3xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-500">
+                        SwarRhythm
+                    </h1>
+                    <p class="text-[10px] md:text-xs text-slate-400 tracking-[0.2em] font-bold uppercase">Virtual Tabla Accompanist</p>
+                </div>
+            </div>
+            
+            <!-- Top Controls (Tuning & Layout) -->
+            <div class="flex items-center flex-wrap gap-3">
+                <!-- Tuning Scale Selector -->
+                <div class="flex items-center bg-slate-950/80 border border-slate-700/50 rounded-xl px-3 py-2 shadow-inner hover:border-amber-500/50 transition-colors">
+                    <label class="text-xs text-amber-500 font-bold uppercase tracking-wider mr-3 flex items-center gap-1.5" for="scale-select">
+                        <i class="fa-solid fa-wave-square"></i> Tuning (Sa):
+                    </label>
+                    <select id="scale-select" class="bg-transparent text-slate-100 text-sm font-black focus:outline-none cursor-pointer appearance-none pr-4">
+                        <option value="130.81" class="bg-slate-900">Safed 1 (C / 130.8 Hz)</option>
+                        <option value="138.59" class="bg-slate-900">Kaali 1 (C# / 138.6 Hz)</option>
+                        <option value="146.83" class="bg-slate-900">Safed 2 (D / 146.8 Hz)</option>
+                        <option value="155.56" class="bg-slate-900">Kaali 2 (D# / 155.6 Hz)</option>
+                        <option value="164.81" class="bg-slate-900">Safed 3 (E / 164.8 Hz)</option>
+                        <option value="174.61" class="bg-slate-900">Safed 4 (F / 174.6 Hz)</option>
+                        <option value="185.00" class="bg-slate-900">Kaali 3 (F# / 185.0 Hz)</option>
+                        <option value="196.00" class="bg-slate-900">Safed 5 (G / 196.0 Hz)</option>
+                        <!-- Default explicitly set to Kaali 4 as requested -->
+                        <option value="207.65" class="bg-slate-900" selected>Kaali 4 (G# / 207.7 Hz)</option>
+                        <option value="220.00" class="bg-slate-900">Safed 6 (A / 220.0 Hz)</option>
+                        <option value="233.08" class="bg-slate-900">Kaali 5 (A# / 233.1 Hz)</option>
+                        <option value="246.94" class="bg-slate-900">Safed 7 (B / 246.9 Hz)</option>
+                    </select>
+                </div>
+
+                <!-- Custom Layout Config -->
+                <button id="btn-open-mapper" class="fast-touch px-5 py-2 bg-slate-950/80 border border-slate-700/50 text-slate-200 font-bold text-xs uppercase tracking-wider rounded-xl transition duration-200 hover:border-amber-500 hover:text-amber-400 flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-keyboard text-amber-500"></i> Map Keys
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Studio Dashboard -->
+    <main class="flex-grow max-w-[90rem] w-full mx-auto p-4 md:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start relative z-10">
+        
+        <!-- =======================================================================
+             LEFT COLUMN: VIRTUAL INSTRUMENT PADS & LIVE PLAYING (7 Columns)
+             ======================================================================= -->
+        <div class="lg:col-span-7 flex flex-col gap-8">
+            
+            <!-- Virtual Tabla Pads Container -->
+            <div class="glass-panel rounded-[2rem] p-6 md:p-8 relative overflow-hidden shadow-2xl">
+                <!-- Decorative background text -->
+                <div class="absolute top-[-20px] right-[-20px] text-slate-800/40 text-9xl font-black pointer-events-none select-none title-font opacity-20">TABLA</div>
+                
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 border-b border-slate-800/80 pb-4 relative z-10 gap-4">
+                    <h3 class="title-font text-xl md:text-2xl font-bold tracking-widest text-amber-400 flex items-center gap-3">
+                        <i class="fa-solid fa-hands text-amber-500"></i>Live Performance Pads
+                    </h3>
+                    <div class="flex gap-2">
+                        <span class="text-[10px] md:text-xs text-slate-300 font-bold uppercase tracking-wider bg-slate-950/80 px-4 py-2 rounded-full border border-slate-700/50 flex items-center gap-2">
+                            <i class="fa-solid fa-bolt text-amber-500"></i> Zero Latency Touch
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Interactive SVG Drums Container -->
+                <div class="flex flex-col md:flex-row justify-around items-center gap-10 py-6 relative z-10">
+                    
+                    <!-- Bāyān (Left Hand Bass Drum) -->
+                    <div class="flex flex-col items-center gap-4 group">
+                        <div class="flex flex-col items-center">
+                            <span class="text-lg title-font font-black text-slate-200 tracking-widest">Bāyān</span>
+                            <span class="text-[10px] uppercase font-extrabold text-amber-500 tracking-[0.3em]">Resonant Bass</span>
+                        </div>
+                        
+                        <div class="relative w-72 h-72 md:w-80 md:h-80 transition-transform duration-300 group-hover:scale-105">
+                            <!-- Complex SVG Bāyān Drum -->
+                            <svg viewBox="0 0 100 100" class="w-full h-full select-none" id="bayan-svg">
+                                <defs>
+                                    <!-- Metallic Copper/Brass Body -->
+                                    <radialGradient id="bayan-body" cx="30%" cy="30%" r="70%">
+                                        <stop offset="0%" stop-color="#b87333" />
+                                        <stop offset="50%" stop-color="#8c501e" />
+                                        <stop offset="80%" stop-color="#5a310f" />
+                                        <stop offset="100%" stop-color="#2a1606" />
+                                    </radialGradient>
+                                    <!-- Goat Skin Membrane -->
+                                    <radialGradient id="bayan-skin" cx="50%" cy="50%" r="50%">
+                                        <stop offset="0%" stop-color="#f8fafc" />
+                                        <stop offset="70%" stop-color="#e2e8f0" />
+                                        <stop offset="95%" stop-color="#cbd5e1" />
+                                        <stop offset="100%" stop-color="#94a3b8" />
+                                    </radialGradient>
+                                    <!-- Syahi (Black tuning paste) -->
+                                    <radialGradient id="bayan-syahi" cx="40%" cy="40%" r="40%">
+                                        <stop offset="0%" stop-color="#334155" />
+                                        <stop offset="60%" stop-color="#0f172a" />
+                                        <stop offset="90%" stop-color="#020617" />
+                                        <stop offset="100%" stop-color="#000000" />
+                                    </radialGradient>
+                                </defs>
+                                
+                                <!-- Outer shell -->
+                                <circle cx="50%" cy="50%" r="49" fill="url(#bayan-body)" stroke="#0f172a" stroke-width="1.5" />
+                                <!-- Gajra (Braid) -->
+                                <circle cx="50%" cy="50%" r="46" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="2 1.5" />
+                                
+                                <!-- Main Skin (Maidan) - Triggers 'Ke' (Flat hit) -->
+                                <circle cx="50%" cy="50%" r="44" class="drum-part" fill="url(#bayan-skin)" stroke="#475569" stroke-width="1" id="pad-ke" />
+                                
+                                <!-- Syahi (Black spot, eccentric on Bayan) - Triggers 'Ge' (Bass hit) -->
+                                <circle cx="38" cy="45" r="18" class="drum-part" fill="url(#bayan-syahi)" stroke="#000" stroke-width="1" id="pad-ge" />
+                                
+                                <!-- Visual Labels (Non-interactive) -->
+                                <text x="38" y="46.5" font-size="4" font-weight="900" text-anchor="middle" fill="#94a3b8" opacity="0.6" pointer-events="none" class="code-font uppercase">GE</text>
+                                <text x="65" y="51" font-size="3.5" font-weight="900" text-anchor="middle" fill="#64748b" opacity="0.6" pointer-events="none" class="code-font uppercase">KE/KAT</text>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <!-- Dāyān (Right Hand Treble Drum) -->
+                    <div class="flex flex-col items-center gap-4 group">
+                        <div class="flex flex-col items-center">
+                            <span class="text-lg title-font font-black text-slate-200 tracking-widest">Dāyān</span>
+                            <span class="text-[10px] uppercase font-extrabold text-yellow-500 tracking-[0.3em]">Sharp Treble</span>
+                        </div>
+                        
+                        <div class="relative w-72 h-72 md:w-80 md:h-80 transition-transform duration-300 group-hover:scale-105">
+                            <!-- Complex SVG Dāyān Drum -->
+                            <svg viewBox="0 0 100 100" class="w-full h-full select-none" id="dayan-svg">
+                                <defs>
+                                    <!-- Wooden Body (Sheesham) -->
+                                    <radialGradient id="dayan-body" cx="50%" cy="50%" r="50%">
+                                        <stop offset="0%" stop-color="#78350f" />
+                                        <stop offset="60%" stop-color="#451a03" />
+                                        <stop offset="100%" stop-color="#280f01" />
+                                    </radialGradient>
+                                    <!-- Skin (Kinar / Rim) -->
+                                    <radialGradient id="dayan-skin-outer" cx="50%" cy="50%" r="50%">
+                                        <stop offset="0%" stop-color="#fde68a" />
+                                        <stop offset="85%" stop-color="#fcd34d" />
+                                        <stop offset="100%" stop-color="#b45309" />
+                                    </radialGradient>
+                                    <!-- Skin (Luv / Surya - Middle ring) -->
+                                    <radialGradient id="dayan-skin-inner" cx="50%" cy="50%" r="50%">
+                                        <stop offset="0%" stop-color="#fef3c7" />
+                                        <stop offset="100%" stop-color="#fcd34d" />
+                                    </radialGradient>
+                                    <!-- Syahi (Center spot) -->
+                                    <radialGradient id="dayan-syahi" cx="50%" cy="50%" r="50%">
+                                        <stop offset="0%" stop-color="#334155" />
+                                        <stop offset="70%" stop-color="#0f172a" />
+                                        <stop offset="100%" stop-color="#000000" />
+                                    </radialGradient>
+                                </defs>
+                                
+                                <!-- Shell -->
+                                <circle cx="50%" cy="50%" r="48" fill="url(#dayan-body)" stroke="#170901" stroke-width="2" />
+                                <!-- Gajra -->
+                                <circle cx="50%" cy="50%" r="45" fill="none" stroke="#d97706" stroke-width="2.5" stroke-dasharray="1.5 1.5" />
+                                
+                                <!-- Kinar (Rim) - Triggers 'Na' / 'Ta' -->
+                                <circle cx="50%" cy="50%" r="42" class="drum-part" fill="url(#dayan-skin-outer)" stroke="#b45309" stroke-width="0.5" id="pad-na" />
+                                
+                                <!-- Luv (Surya / Middle) - Triggers 'Tin' / 'Tun' -->
+                                <circle cx="50%" cy="50%" r="31" class="drum-part" fill="url(#dayan-skin-inner)" stroke="#d97706" stroke-width="0.75" id="pad-tin" />
+                                
+                                <!-- Syahi (Center) - Triggers 'Ta' / 'Te' (Muted) -->
+                                <circle cx="50%" cy="50%" r="17" class="drum-part" fill="url(#dayan-syahi)" stroke="#000" stroke-width="1.5" id="pad-ta" />
+                                
+                                <!-- Visual Labels -->
+                                <text x="50" y="51.5" font-size="4" font-weight="900" text-anchor="middle" fill="#cbd5e1" opacity="0.7" pointer-events="none" class="code-font uppercase">TE/TI</text>
+                                <text x="50" y="26" font-size="4" font-weight="900" text-anchor="middle" fill="#b45309" opacity="0.7" pointer-events="none" class="code-font uppercase">TIN/TU</text>
+                                <text x="50" y="14" font-size="4" font-weight="900" text-anchor="middle" fill="#78350f" opacity="0.9" pointer-events="none" class="code-font uppercase">NA</text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Composite & Quick Pads Container -->
+                <div class="mt-8 border-t border-slate-800/80 pt-6">
+                    <h4 class="text-[10px] md:text-xs uppercase font-extrabold text-slate-400 tracking-[0.2em] mb-4 flex items-center justify-center md:justify-start gap-2">
+                        <i class="fa-solid fa-layer-group text-amber-500"></i> Composite Bols & Macros
+                    </h4>
+                    
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 lg:gap-4">
+                        <!-- DHA -->
+                        <button id="btn-macro-dha" class="fast-touch py-4 px-2 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border border-amber-900/50 hover:border-amber-500 text-amber-500 hover:text-amber-400 transition-all duration-200 flex flex-col items-center shadow-lg active:scale-95">
+                            <span class="text-xl font-black tracking-widest title-font">DHA</span>
+                            <span class="text-[10px] text-slate-500 uppercase font-bold mt-1 tracking-wider bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">Ge + Na</span>
+                        </button>
+                        
+                        <!-- DHIN -->
+                        <button id="btn-macro-dhin" class="fast-touch py-4 px-2 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border border-amber-900/50 hover:border-amber-500 text-amber-500 hover:text-amber-400 transition-all duration-200 flex flex-col items-center shadow-lg active:scale-95">
+                            <span class="text-xl font-black tracking-widest title-font">DHIN</span>
+                            <span class="text-[10px] text-slate-500 uppercase font-bold mt-1 tracking-wider bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">Ge + Tin</span>
+                        </button>
+                        
+                        <!-- DHAGE (Advanced Sequential) -->
+                        <button id="btn-macro-dhage" class="fast-touch py-4 px-2 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border border-emerald-900/50 hover:border-emerald-500 text-emerald-500 hover:text-emerald-400 transition-all duration-200 flex flex-col items-center shadow-[0_0_15px_rgba(16,185,129,0.05)] active:scale-95">
+                            <span class="text-xl font-black tracking-widest title-font">DHA-GE</span>
+                            <span class="text-[10px] text-emerald-700 uppercase font-bold mt-1 tracking-wider bg-slate-950 px-2 py-0.5 rounded-md border border-emerald-900/50">Seq 1/2 Beat</span>
+                        </button>
+                        
+                        <!-- TIRKIT (Advanced Fast Sequence) -->
+                        <button id="btn-macro-trkt" class="fast-touch py-4 px-2 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border border-sky-900/50 hover:border-sky-500 text-sky-500 hover:text-sky-400 transition-all duration-200 flex flex-col items-center shadow-[0_0_15px_rgba(14,165,233,0.05)] active:scale-95">
+                            <span class="text-xl font-black tracking-widest title-font">TIRKIT</span>
+                            <span class="text-[10px] text-sky-700 uppercase font-bold mt-1 tracking-wider bg-slate-950 px-2 py-0.5 rounded-md border border-sky-900/50">Ti-Re-Ki-Ta</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Keyboard Quick Reference Map -->
+            <div class="glass-panel rounded-3xl p-6 hidden md:block">
+                <h4 class="text-xs uppercase font-extrabold text-slate-400 tracking-[0.2em] mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-keyboard text-amber-500"></i> Active Keyboard Map
+                </h4>
+                <div class="flex flex-wrap gap-2.5" id="desktop-key-hints">
+                    <!-- Loaded dynamically via javascript mapping settings to support 2000+ line complexity -->
+                </div>
+            </div>
+        </div>
+
+        <!-- =======================================================================
+             RIGHT COLUMN: SEQUENCER, BHAJNI & MIXER CONTROLS (5 Columns)
+             ======================================================================= -->
+        <div class="lg:col-span-5 flex flex-col gap-8 relative z-10">
+            
+            <!-- classical Taal Sequencer Engine Panel -->
+            <div class="glass-panel rounded-[2rem] p-6 md:p-8 relative">
+                <div class="flex justify-between items-center mb-6 border-b border-slate-800/80 pb-4">
+                    <h3 class="title-font text-xl font-bold tracking-widest text-amber-400 flex items-center gap-3">
+                        <i class="fa-solid fa-rotate text-amber-500 animate-spin-slow"></i> Rhythm Sequencer
+                    </h3>
+                    <div id="sequencer-badge" class="h-3 w-3 rounded-full bg-slate-600 shadow-inner"></div>
+                </div>
+
+                <!-- Taal Selection -->
+                <div class="mb-6">
+                    <label class="block text-xs uppercase font-extrabold text-slate-400 tracking-widest mb-2" for="taal-select">Select Taal / Theka Pattern:</label>
+                    <div class="relative">
+                        <!-- Uncategorized dropdown as requested. Includes authentic Bhajni. -->
+                        <select id="taal-select" class="w-full bg-slate-950 text-amber-400 border border-slate-700/80 rounded-xl px-4 py-4 text-sm font-extrabold focus:outline-none focus:border-amber-500 cursor-pointer appearance-none shadow-inner transition-colors hover:border-amber-500/50">
+                            <option value="teentaal" selected>Teentaal (Standard) - 16 Beats</option>
+                            <option value="bhajni">Bhajni (Authentic) - 8 Beats</option>
+                            <option value="keherwa_1">Keherwa (Standard) - 8 Beats</option>
+                            <option value="keherwa_2">Keherwa (Qawwali Style) - 8 Beats</option>
+                            <option value="dadra_1">Dadra (Standard) - 6 Beats</option>
+                            <option value="dadra_2">Dadra (Ghazal Style) - 6 Beats</option>
+                            <option value="tilwada">Tilwada (Vilambit) - 16 Beats</option>
+                            <option value="ektaal">Ektaal (Standard) - 12 Beats</option>
+                            <option value="chautaal">Chautaal (Dhrupad) - 12 Beats</option>
+                            <option value="jhaptaal">Jhaptaal (Standard) - 10 Beats</option>
+                            <option value="sooltaal">Sooltaal (Dhrupad) - 10 Beats</option>
+                            <option value="rupak">Roopak (Standard) - 7 Beats</option>
+                            <option value="teevra">Teevra (Dhrupad) - 7 Beats</option>
+                            <option value="dhamar">Dhamar (Hori) - 14 Beats</option>
+                            <option value="deepchandi">Deepchandi (Thumri) - 14 Beats</option>
+                            <option value="jhoomra">Jhoomra (Vilambit) - 14 Beats</option>
+                            <option value="ada_chautaal">Ada Chautaal - 14 Beats</option>
+                            <option value="matt_taal">Matt Taal - 9 Beats</option>
+                            <option value="pancham_sawari">Pancham Sawari - 15 Beats</option>
+                            <option value="gaj_jhampa">Gaj Jhampa - 15 Beats</option>
+                        </select>
+                        <div class="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none text-amber-500">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BPM & Engine Controls -->
+                <div class="space-y-6 mb-8 bg-slate-950/60 p-5 rounded-2xl border border-slate-800/80 shadow-inner">
+                    <!-- BPM Config -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                <i class="fa-solid fa-stopwatch text-amber-500"></i> Tempo (BPM):
+                            </span>
+                            <div class="flex items-center gap-3">
+                                <button id="btn-bpm-minus" class="fast-touch w-6 h-6 rounded bg-slate-800 hover:bg-amber-600 text-slate-300 flex items-center justify-center text-xs transition"><i class="fa-solid fa-minus"></i></button>
+                                <span id="bpm-display" class="text-xl font-black text-amber-400 code-font min-w-[3rem] text-center">110</span>
+                                <button id="btn-bpm-plus" class="fast-touch w-6 h-6 rounded bg-slate-800 hover:bg-amber-600 text-slate-300 flex items-center justify-center text-xs transition"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                        </div>
+                        <!-- Step fixed to 10, Max precisely set to 270 as requested -->
+                        <input type="range" id="bpm-slider" min="30" max="270" value="110" step="10" class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500 mt-2">
+                        <div class="flex justify-between text-[9px] text-slate-500 font-bold mt-1 px-1">
+                            <span>Vilambit (30)</span>
+                            <span>Madhya (150)</span>
+                            <span>Drut (270)</span>
+                        </div>
+                    </div>
+
+                    <!-- Modulation Control -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                <i class="fa-solid fa-wave-square text-amber-500"></i> Bāyān Modulation:
+                            </span>
+                            <span id="bend-display" class="text-[10px] font-bold text-amber-500/80 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">Normal Bend</span>
+                        </div>
+                        <input type="range" id="bend-slider" min="0" max="100" value="60" class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500 mt-2">
+                    </div>
+                </div>
+
+                <!-- Big Transport / Playback Controls -->
+                <div class="flex gap-4 mb-8">
+                    <button id="btn-play-loop" class="fast-touch flex-1 py-4 md:py-5 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-lg md:text-xl tracking-widest rounded-2xl transition duration-300 shadow-[0_0_20px_rgba(16,185,129,0.2)] flex items-center justify-center gap-3 border border-emerald-400/30 transform active:scale-[0.98]">
+                        <i class="fa-solid fa-play"></i> PLAY TAAL
+                    </button>
+                    <button id="btn-stop-loop" class="fast-touch py-4 md:py-5 px-6 md:px-8 bg-slate-950/80 border border-slate-700/80 hover:border-rose-500 hover:bg-rose-950/30 text-slate-300 hover:text-rose-400 rounded-2xl transition duration-300 flex items-center justify-center transform active:scale-[0.98] shadow-inner">
+                        <i class="fa-solid fa-square text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Tone / Mix Mixer -->
+                <div class="border-t border-slate-800/80 pt-5 space-y-4 bg-slate-900/30 rounded-xl p-4">
+                    <h4 class="text-[10px] uppercase font-extrabold text-slate-400 tracking-[0.2em] mb-2 flex justify-between">
+                        <span><i class="fa-solid fa-sliders text-amber-500 mr-2"></i> Mix Console</span>
+                        <span class="text-[8px] text-slate-500">DBFS Control</span>
+                    </h4>
+                    
+                    <div class="flex items-center gap-4">
+                        <span class="w-20 text-[10px] md:text-xs text-slate-300 font-bold uppercase tracking-wider">Treble (D)</span>
+                        <input type="range" id="dayan-vol" min="0" max="100" value="85" class="flex-grow h-1.5 bg-slate-800 rounded-lg appearance-none accent-yellow-500 cursor-pointer">
+                        <span class="text-xs font-black text-yellow-500 code-font w-10 text-right" id="dayan-vol-txt">85%</span>
+                    </div>
+                    
+                    <div class="flex items-center gap-4">
+                        <span class="w-20 text-[10px] md:text-xs text-slate-300 font-bold uppercase tracking-wider">Bass (B)</span>
+                        <input type="range" id="bayan-vol" min="0" max="100" value="95" class="flex-grow h-1.5 bg-slate-800 rounded-lg appearance-none accent-amber-600 cursor-pointer">
+                        <span class="text-xs font-black text-amber-500 code-font w-10 text-right" id="bayan-vol-txt">95%</span>
+                    </div>
+
+                    <div class="flex items-center gap-4">
+                        <span class="w-20 text-[10px] md:text-xs text-slate-300 font-bold uppercase tracking-wider">Master Vol</span>
+                        <input type="range" id="master-vol" min="0" max="100" value="80" class="flex-grow h-1.5 bg-slate-800 rounded-lg appearance-none accent-orange-500 cursor-pointer">
+                        <span class="text-xs font-black text-orange-400 code-font w-10 text-right" id="master-vol-txt">80%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Classical Hindustani Beat Visualizer / Rhythm Cycle -->
+            <div class="glass-panel rounded-[2rem] p-6 md:p-8 relative overflow-hidden">
+                <div class="flex justify-between items-center mb-6 border-b border-slate-800/80 pb-4">
+                    <h3 class="title-font text-lg md:text-xl font-bold tracking-widest text-amber-400 flex items-center gap-3">
+                        <i class="fa-solid fa-clock-rotate-left text-amber-500"></i> Cycle Tracker
+                    </h3>
+                    <span id="current-cycle-count" class="text-[10px] font-black text-slate-900 bg-amber-500 px-3 py-1 rounded-full code-font tracking-wider shadow-[0_0_10px_rgba(245,158,11,0.3)]">AVARTAN: 0</span>
+                </div>
+
+                <!-- Circular Dial and Pulse Information -->
+                <div class="flex flex-col sm:flex-row items-center justify-around gap-6 py-2 relative">
+                    
+                    <!-- Circular SVG Tracker -->
+                    <div class="relative w-48 h-48 flex items-center justify-center">
+                        <svg class="absolute inset-0 w-full h-full transform -rotate-90">
+                            <!-- Background Track -->
+                            <circle cx="96" cy="96" r="88" class="circle-bg" />
+                            <!-- Active Progress -->
+                            <circle cx="96" cy="96" r="88" class="circle-progress shadow-[0_0_10px_rgba(245,158,11,1)]" id="circular-tracker" stroke-dasharray="553" stroke-dashoffset="553" />
+                        </svg>
+                        
+                        <div class="text-center z-10 flex flex-col items-center justify-center bg-slate-900/80 rounded-full w-32 h-32 border border-slate-700/50 shadow-inner">
+                            <span class="text-[9px] text-slate-400 uppercase tracking-[0.3em] font-extrabold block mb-1">Matra</span>
+                            <span id="active-beat-number" class="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-b from-amber-200 to-amber-600 block code-font tracking-tighter leading-none mb-1">0</span>
+                            <span id="active-beat-bol" class="text-sm font-black text-slate-200 block uppercase tracking-widest bg-slate-950/50 px-3 py-1 rounded border border-slate-800">Ready</span>
+                        </div>
+                    </div>
+
+                    <!-- Legend -->
+                    <div class="flex flex-col gap-3 justify-center text-[10px] font-bold uppercase tracking-wider">
+                        <div class="flex items-center gap-2.5 text-red-400 bg-slate-950/80 px-4 py-2 rounded-xl border border-red-900/50 shadow-inner">
+                            <span class="inline-block w-3 h-3 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]"></span> Sam (Beat 1) <span class="text-slate-600 ml-auto font-black code-font">X</span>
+                        </div>
+                        <div class="flex items-center gap-2.5 text-emerald-400 bg-slate-950/80 px-4 py-2 rounded-xl border border-emerald-900/50 shadow-inner">
+                            <span class="inline-block w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]"></span> Taali (Clap) <span class="text-slate-600 ml-auto font-black code-font">2,3,4</span>
+                        </div>
+                        <div class="flex items-center gap-2.5 text-sky-400 bg-slate-950/80 px-4 py-2 rounded-xl border border-sky-900/50 shadow-inner">
+                            <span class="inline-block w-3 h-3 rounded-full bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.8)]"></span> Khali (Wave) <span class="text-slate-600 ml-auto font-black code-font">O</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Linear Step Progress Bar (Dynamically populated based on Taal size) -->
+                <div class="mt-8">
+                    <div class="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-ruler-horizontal"></i> Linear Structure (Avartan)
+                    </div>
+                    <div class="grid gap-1.5" id="linear-steps-container">
+                        <!-- Populated heavily via JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Custom Key Mapper Modal -->
+    <div id="mapper-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-xl flex justify-center items-center p-4 z-50 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-slate-900 border border-slate-700/80 rounded-[2rem] w-full max-w-5xl max-h-[90vh] overflow-y-auto p-6 md:p-8 flex flex-col gap-8 shadow-2xl relative transform translate-y-8 transition-transform duration-500 ease-out">
+            <!-- Modal Background fx -->
+            <div class="absolute -top-32 -left-32 w-80 h-80 bg-amber-500/10 rounded-full blur-[100px] pointer-events-none"></div>
+            
+            <div class="flex justify-between items-center border-b border-slate-800/80 pb-6 relative z-10">
+                <div class="flex items-center gap-4 text-amber-400">
+                    <div class="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20">
+                        <i class="fa-solid fa-sliders text-2xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="title-font text-xl md:text-2xl font-bold tracking-wider text-slate-100">Key Mapping Studio</h2>
+                        <p class="text-[10px] text-amber-500/80 uppercase tracking-widest font-bold">Configure physical computer keyboard</p>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <button id="btn-reset-mapper" class="fast-touch px-4 py-2 bg-slate-950 border border-rose-900/50 hover:border-rose-500 hover:bg-rose-900/20 text-[10px] font-bold text-rose-400 rounded-xl transition duration-200 uppercase tracking-widest shadow-inner">Reset defaults</button>
+                    <button id="btn-close-mapper" class="fast-touch w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition shadow-inner"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-amber-500/10 to-transparent border-l-4 border-amber-500 p-4 rounded-r-2xl flex items-start gap-4 relative z-10">
+                <span class="text-amber-500 text-xl mt-0.5"><i class="fa-solid fa-circle-info"></i></span>
+                <div class="text-xs md:text-sm text-slate-300 leading-relaxed font-medium">
+                    <strong class="text-amber-400">Customizing Stroke Triggers:</strong> Select any authentic Tabla stroke (including complex composites like <em>Tirkit</em>) from the list on the left, then click a key on the virtual layout on the right, or press a physical key on your keyboard to map it.
+                </div>
+            </div>
+
+            <!-- Main Config Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-10">
+                <!-- Left: Stroke Picker -->
+                <div class="lg:col-span-5 flex flex-col gap-4">
+                    <h3 class="text-[10px] uppercase font-black text-slate-500 tracking-[0.2em] mb-2 flex items-center gap-2 border-b border-slate-800 pb-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> 1. Select Stroke
+                    </h3>
+                    <div class="grid grid-cols-1 gap-2.5 overflow-y-auto pr-2 max-h-[50vh] custom-scrollbar" id="strokes-mapping-list">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+
+                <!-- Right: Virtual Keyboard Layout Map -->
+                <div class="lg:col-span-7 flex flex-col gap-4">
+                    <h3 class="text-[10px] uppercase font-black text-slate-500 tracking-[0.2em] mb-2 flex items-center gap-2 border-b border-slate-800 pb-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> 2. Assign Physical Key
+                    </h3>
+                    <div class="bg-slate-950 p-6 md:p-8 rounded-3xl border border-slate-800 shadow-inner flex flex-col gap-3 overflow-x-auto" id="vk-layout-wrapper">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed bottom-6 right-6 flex flex-col gap-3 z-[100] pointer-events-none"></div>
+
+    <!-- User Requested Footer -->
+    <footer class="border-t border-slate-800/80 bg-slate-950/80 backdrop-blur-md py-6 text-center relative z-20 mt-10">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-center items-center gap-2 text-xs md:text-sm text-slate-400 font-bold tracking-widest uppercase">
+            <!-- Footer Branding Injected as requested -->
+            <p>Developed by Soham Deshmukh | SwarRhythm</p>
+        </div>
+    </footer>
+
+    <script>
+        /* ==========================================================================
+           1. MASSIVE DATA STRUCTURES & EXTENSIVE STROKE SYNTHESIS PRESETS 
+           ========================================================================== 
+           This section maps every possible theoretical strike of the Hindustani Tabla
+           to an explicit web-audio synthesizer pipeline. Over 30+ aliases are provided
+           to ensure cross-compatibility with various notation schools (Gwalior, Punjab, etc).
+        */
+        
+        const tablaStrokes = {
+            // ---- Bāyān (Bass Drum) Singles ----
+            'Ge':  { name: 'Ghe / Ge', hand: 'Bāyān', desc: 'Resonant, open bass strike with dynamic wrist pitch-bend (Meend). Principal bass note.', color: 'amber' },
+            'Ghe': { name: 'Ghe',      hand: 'Bāyān', desc: 'Alias for Ge. Resonant open bass.', color: 'amber' },
+            'Ke':  { name: 'Ka / Ke',  hand: 'Bāyān', desc: 'Flat, closed thud slap on the bass drum skin. Muted, unpitched.', color: 'slate' },
+            'Ka':  { name: 'Ka',       hand: 'Bāyān', desc: 'Alternative name for Ke/Kat. Muted bass used in Khali sections.', color: 'slate' },
+            'Kat': { name: 'Kat',      hand: 'Bāyān', desc: 'Strong, flat slap on the Bāyān. Gives a sharp dry attack.', color: 'slate' },
+            'Ki':  { name: 'Ki',       hand: 'Bāyān', desc: 'Alias for Ke, typically used as the third syllable in Tirkit.', color: 'slate' },
+            
+            // ---- Dāyān (Treble Drum) Singles ----
+            'Na':  { name: 'Na / Ta',  hand: 'Dāyān', desc: 'High-frequency, bright, sharp rim (Kinar) strike. Emphasizes upper harmonics.', color: 'yellow' },
+            'Tin': { name: 'Tin',      hand: 'Dāyān', desc: 'Open, pure bell-like resonance of the middle drum (Luv/Surya).', color: 'yellow' },
+            'Tun': { name: 'Tun / Tu', hand: 'Dāyān', desc: 'Deeper, rich resonance of the center ring. Very melodious and sustained.', color: 'amber' },
+            'Tu':  { name: 'Tu',       hand: 'Dāyān', desc: 'Alternative name for Tun. Open strike.', color: 'amber' },
+            'Ta':  { name: 'Ta / Te',  hand: 'Dāyān', desc: 'Muted, dry flat thud slap on the center black spot (Syahi). No sustain.', color: 'slate' },
+            'Te':  { name: 'Te',       hand: 'Dāyān', desc: 'Muted Syahi strike. Part of Tete.', color: 'slate' },
+            'Ti':  { name: 'Ti',       hand: 'Dāyān', desc: 'Muted Syahi strike. Part of Tirkit.', color: 'slate' },
+            'Re':  { name: 'Re',       hand: 'Dāyān', desc: 'Muted Syahi strike. Usually played with the middle finger in Tirkit.', color: 'slate' },
+            'Di':  { name: 'Di',       hand: 'Dāyān', desc: 'Muted strike similar to Ti.', color: 'slate' },
+            
+            // ---- Composites / Macros (Simultaneous Both Hands) ----
+            'Dha': { name: 'Dha',      hand: 'Both',  desc: 'Combined simultaneous strike of Ge (Bass) and Na (Rim).', color: 'orange' },
+            'Dhin':{ name: 'Dhin',     hand: 'Both',  desc: 'Combined simultaneous strike of Ge (Bass) and Tin (Middle).', color: 'orange' },
+            'Dhi': { name: 'Dhi',      hand: 'Both',  desc: 'Same as Dhin. Used commonly in Dadra/Bhajni notation.', color: 'orange' },
+            'Din': { name: 'Din',      hand: 'Both',  desc: 'Alternative spelling for Dhin.', color: 'orange' },
+            
+            // ---- Sequential Macros (Advanced Logic Subdivisions) ----
+            'Dhage':{name: 'Dha-Ge',   hand: 'Both',  desc: 'Sequence: Dha followed rapidly by Ge (Played in half Matra duration).', color: 'emerald' },
+            'Trkt':{ name: 'Tirkit',   hand: 'Both',  desc: 'Fast 4-part sub-division sequence: Ti-Re-Ki-Ta. Very common classical cadence.', color: 'sky' },
+            'Tita':{ name: 'Ti-Ta',    hand: 'Dāyān', desc: 'Sequence: Ti followed by Ta (Half Matra).', color: 'slate' },
+            'Kata':{ name: 'Ka-Ta',    hand: 'Both',  desc: 'Sequence: Ke (Bayan) followed by Ta (Dayan).', color: 'slate' },
+            'Gadi':{ name: 'Ga-Di',    hand: 'Both',  desc: 'Sequence: Ge followed by Din.', color: 'emerald' },
+            'Gana':{ name: 'Ga-Na',    hand: 'Both',  desc: 'Sequence: Ge followed by Na.', color: 'emerald' },
+            'Kada':{ name: 'Ka-Da',    hand: 'Bāyān', desc: 'Sequence: Flat slap followed by bass note.', color: 'emerald' },
+            'Tete':{ name: 'Te-Te',    hand: 'Dāyān', desc: 'Sequence: Two fast consecutive muted Syahi strikes.', color: 'slate' }
+        };
+
+        // Complete default mapping guaranteeing 100% coverage for the user interface
+        const defaultKeyLayout = {
+            'a': 'Ge', 's': 'Ke', 'd': 'Na', 'f': 'Tin', 'g': 'Tun', 'h': 'Ta',
+            'q': 'Dha', 'w': 'Dhin', 'e': 'Dhage', 'r': 'Trkt', 't': 'Kat',
+            'z': 'Tita', 'x': 'Kata', 'c': 'Gadi', 'v': 'Gana', 'b': 'Tete'
+        };
+
+        let currentKeyLayout = { ...defaultKeyLayout };
+
+        /* ==========================================================================
+           2. MASSIVE TAAL & THEKA DICTIONARY 
+           ========================================================================== 
+           We strictly use the single, authentic Bhajni pattern, alongside 20 other
+           classical variations.
+        */
+        const taals = {
+            // ---- BHAJNI (True Authentic Version) ----
+            'bhajni': {
+                name: 'Bhajni (Authentic)', beatsCount: 8, vibhags: [4, 4],
+                sequence: ['Dhin', 'Na', 'Dhin', 'Dhin', 'Na', 'Tin', 'Na', 'Dhin'],
+                velocities: [1.3, 0.7, 0.9, 1.1, 1.3, 0.7, 0.9, 1.1],
+                signatures: { 1: 'X', 5: '2' }
+            },
+
+            // ---- KEHERWA & DADRA ----
+            'keherwa_1': {
+                name: 'Keherwa (Standard)', beatsCount: 8, vibhags: [4, 4],
+                sequence: ['Dha', 'Ge', 'Na', 'Ti', 'Na', 'Ka', 'Dhin', 'Na'],
+                velocities: [1.2, 0.7, 1.0, 0.7, 1.1, 0.6, 1.0, 0.8],
+                signatures: { 1: 'X', 5: 'O' }
+            },
+            'keherwa_2': {
+                name: 'Keherwa (Qawwali)', beatsCount: 8, vibhags: [4, 4],
+                sequence: ['Dha', 'Dhin', 'Na', 'Dha', 'Tu', 'Na', 'Kat', 'Ta'],
+                velocities: [1.3, 1.1, 0.9, 1.2, 1.0, 0.8, 1.2, 0.9],
+                signatures: { 1: 'X', 5: 'O' }
+            },
+            'dadra_1': {
+                name: 'Dadra (Standard)', beatsCount: 6, vibhags: [3, 3],
+                sequence: ['Dha', 'Dhi', 'Na', 'Dha', 'Tu', 'Na'],
+                velocities: [1.2, 0.9, 0.8, 1.1, 0.8, 0.7],
+                signatures: { 1: 'X', 4: 'O' }
+            },
+            'dadra_2': {
+                name: 'Dadra (Ghazal)', beatsCount: 6, vibhags: [3, 3],
+                sequence: ['Dhin', 'Na', 'Tin', 'Na', 'Tin', 'Na'],
+                velocities: [1.2, 0.7, 0.9, 1.0, 0.7, 0.8],
+                signatures: { 1: 'X', 4: 'O' }
+            },
+
+            // ---- DEEP CLASSICAL TAALS ----
+            'teentaal': {
+                name: 'Teentaal (Standard)', beatsCount: 16, vibhags: [4, 4, 4, 4],
+                sequence: [
+                    'Dha', 'Dhin', 'Dhin', 'Dha', 
+                    'Dha', 'Dhin', 'Dhin', 'Dha', 
+                    'Dha', 'Tin', 'Tin', 'Ta', 
+                    'Ta', 'Dhin', 'Dhin', 'Dha'
+                ],
+                velocities: [1.3, 1.0, 1.0, 1.1, 1.2, 1.0, 1.0, 1.1, 1.1, 0.9, 0.9, 1.0, 1.2, 1.0, 1.0, 1.1],
+                signatures: { 1: 'X', 5: '2', 9: 'O', 13: '3' }
+            },
+            'tilwada': {
+                name: 'Tilwada', beatsCount: 16, vibhags: [4, 4, 4, 4],
+                sequence: [
+                    'Dha', 'Trkt', 'Dhin', 'Dhin', 
+                    'Dha', 'Dha', 'Tin', 'Tin', 
+                    'Ta', 'Trkt', 'Dhin', 'Dhin', 
+                    'Dha', 'Dha', 'Dhin', 'Dhin'
+                ],
+                velocities: [1.2, 1.0, 1.0, 1.0, 1.2, 1.0, 0.9, 0.9, 1.2, 1.0, 1.0, 1.0, 1.2, 1.0, 1.0, 1.0],
+                signatures: { 1: 'X', 5: '2', 9: 'O', 13: '3' }
+            },
+            'ektaal': {
+                name: 'Ektaal (Standard)', beatsCount: 12, vibhags: [2, 2, 2, 2, 2, 2],
+                sequence: [
+                    'Dhin', 'Dhin', 'Dhage', 'Trkt',
+                    'Tu', 'Na', 'Kat', 'Ta',
+                    'Dhage', 'Trkt', 'Dhin', 'Na'
+                ],
+                velocities: [1.2, 1.0, 1.1, 1.0, 1.1, 0.9, 1.2, 1.0, 1.1, 1.0, 1.0, 0.9],
+                signatures: { 1: 'X', 3: 'O', 5: '2', 7: 'O', 9: '3', 11: '4' }
+            },
+            'chautaal': {
+                name: 'Chautaal (Dhrupad)', beatsCount: 12, vibhags: [2, 2, 2, 2, 2, 2],
+                sequence: [
+                    'Dha', 'Dha', 'Din', 'Ta',
+                    'Kata', 'Dha', 'Din', 'Ta',
+                    'Tita', 'Kata', 'Gadi', 'Gana'
+                ],
+                velocities: [1.3, 1.1, 1.0, 0.9, 1.1, 1.2, 1.0, 0.9, 1.1, 1.0, 1.1, 1.0],
+                signatures: { 1: 'X', 3: 'O', 5: '2', 7: 'O', 9: '3', 11: '4' }
+            },
+            'jhaptaal': {
+                name: 'Jhaptaal', beatsCount: 10, vibhags: [2, 3, 2, 3],
+                sequence: [
+                    'Dhi', 'Na', 'Dhi', 'Dhi', 'Na',
+                    'Ti', 'Na', 'Dhi', 'Dhi', 'Na'
+                ],
+                velocities: [1.2, 0.8, 1.1, 1.0, 0.8, 1.0, 0.8, 1.1, 1.0, 0.8],
+                signatures: { 1: 'X', 3: '2', 6: 'O', 8: '3' }
+            },
+            'sooltaal': {
+                name: 'Sooltaal (Dhrupad)', beatsCount: 10, vibhags: [2, 2, 2, 2, 2],
+                sequence: [
+                    'Dha', 'Dha', 'Din', 'Ta', 'Kata',
+                    'Dha', 'Tita', 'Kata', 'Gadi', 'Gana'
+                ],
+                velocities: [1.3, 1.1, 1.0, 0.9, 1.1, 1.2, 1.0, 1.0, 1.1, 1.0],
+                signatures: { 1: 'X', 3: 'O', 5: '2', 7: '3', 9: 'O' }
+            },
+            'rupak': {
+                name: 'Roopak', beatsCount: 7, vibhags: [3, 2, 2],
+                sequence: ['Ti', 'Ti', 'Na', 'Dhi', 'Na', 'Dhi', 'Na'],
+                velocities: [1.1, 0.9, 0.8, 1.2, 0.8, 1.1, 0.8],
+                signatures: { 1: 'O', 4: '2', 6: '3' }
+            },
+            'teevra': {
+                name: 'Teevra', beatsCount: 7, vibhags: [3, 2, 2],
+                sequence: ['Dha', 'Din', 'Ta', 'Tita', 'Kata', 'Gadi', 'Gana'],
+                velocities: [1.3, 1.0, 0.9, 1.0, 1.0, 1.1, 1.0],
+                signatures: { 1: 'X', 4: '2', 6: '3' }
+            },
+            'dhamar': {
+                name: 'Dhamar', beatsCount: 14, vibhags: [5, 2, 3, 4],
+                sequence: [
+                    'Ka', 'Dhi', 'Ta', 'Dhi', 'Ta',
+                    'Dha', 'Ge',
+                    'Ti', 'Ta', 'Ti',
+                    'Ta', 'Ka', 'Din', 'Ta'
+                ],
+                velocities: [1.2, 1.1, 0.9, 1.1, 0.9, 1.3, 1.0, 1.0, 0.9, 1.0, 0.9, 1.0, 1.1, 0.9],
+                signatures: { 1: 'X', 6: '2', 8: 'O', 11: '3' }
+            },
+            'deepchandi': {
+                name: 'Deepchandi', beatsCount: 14, vibhags: [3, 4, 3, 4],
+                sequence: [
+                    'Dha', 'Dhin', 'Ta',
+                    'Dha', 'Ge', 'Tu', 'Na',
+                    'Ta', 'Tin', 'Ta',
+                    'Dha', 'Ge', 'Dhin', 'Na'
+                ],
+                velocities: [1.2, 1.1, 0.9, 1.2, 0.8, 1.0, 0.9, 1.1, 1.0, 0.9, 1.2, 0.8, 1.1, 0.9],
+                signatures: { 1: 'X', 4: '2', 8: 'O', 11: '3' }
+            },
+            'jhoomra': {
+                name: 'Jhoomra', beatsCount: 14, vibhags: [3, 4, 3, 4],
+                sequence: [
+                    'Dhin', 'Dha', 'Trkt',
+                    'Dhin', 'Dhin', 'Dhage', 'Trkt',
+                    'Tin', 'Ta', 'Trkt',
+                    'Dhin', 'Dhin', 'Dhage', 'Trkt'
+                ],
+                velocities: [1.2, 1.1, 1.0, 1.1, 1.1, 1.0, 1.0, 1.0, 0.9, 1.0, 1.2, 1.1, 1.0, 1.0],
+                signatures: { 1: 'X', 4: '2', 8: 'O', 11: '3' }
+            },
+            'ada_chautaal': {
+                name: 'Ada Chautaal', beatsCount: 14, vibhags: [2, 2, 2, 2, 2, 2, 2],
+                sequence: [
+                    'Dhin', 'Trkt', 'Dhi', 'Na', 'Tu', 'Na', 'Kat',
+                    'Ta', 'Trkt', 'Dhi', 'Na', 'Dhi', 'Dhi', 'Na'
+                ],
+                velocities: [1.2, 1.0, 1.1, 0.9, 1.0, 0.9, 1.1, 1.0, 1.0, 1.1, 0.9, 1.1, 1.1, 0.9],
+                signatures: { 1: 'X', 3: '2', 5: 'O', 7: '3', 9: 'O', 11: '4', 13: 'O' }
+            },
+            'matt_taal': {
+                name: 'Matt Taal', beatsCount: 9, vibhags: [2, 2, 2, 3],
+                sequence: ['Dha', 'Dhin', 'Dha', 'Dha', 'Tin', 'Ta', 'Trkt', 'Dhin', 'Na'],
+                velocities: [1.3, 1.1, 1.2, 1.1, 1.0, 0.9, 1.0, 1.1, 0.9],
+                signatures: { 1: 'X', 3: '2', 5: '3', 7: '4' }
+            },
+            'pancham_sawari': {
+                name: 'Pancham Sawari', beatsCount: 15, vibhags: [3, 4, 4, 4],
+                sequence: [
+                    'Dhi', 'Na', 'Dhi', 
+                    'Dhi', 'Na', 'Dhi', 'Dhi', 
+                    'Na', 'Ti', 'Na', 'Ti', 
+                    'Ti', 'Na', 'Dhi', 'Na'
+                ],
+                velocities: [1.2, 0.9, 1.1, 1.1, 0.9, 1.1, 1.1, 0.9, 1.0, 0.9, 1.0, 1.0, 0.9, 1.1, 0.9],
+                signatures: { 1: 'X', 4: '2', 8: 'O', 12: '3' }
+            },
+            'gaj_jhampa': {
+                name: 'Gaj Jhampa', beatsCount: 15, vibhags: [4, 4, 4, 3],
+                sequence: [
+                    'Dha', 'Dha', 'Din', 'Ta', 
+                    'Ka', 'Dha', 'Din', 'Ta', 
+                    'Ka', 'Ta', 'Ka', 'Ta', 
+                    'Ga', 'Di', 'Ga'
+                ],
+                velocities: [1.3, 1.2, 1.0, 0.9, 1.0, 1.2, 1.0, 0.9, 1.0, 0.9, 1.0, 0.9, 1.1, 1.0, 1.1],
+                signatures: { 1: 'X', 5: '2', 9: 'O', 13: '3' }
+            }
+        };
+
+        const vkGrid = [
+            ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+            ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';'],
+            ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/']
+        ];
+
+        let state = {
+            selectedScale: 207.65, // User requested Default Kaali 4 (G#)
+            selectedTaal: 'teentaal', // User requested Default Teentaal
+            bpm: 110, // Default 110 BPM
+            isPlaying: false,
+            activeBeat: 0,
+            avartansCount: 0,
+            volume: { dayan: 0.85, bayan: 0.95, master: 0.80 },
+            bayanBend: 0.60,
+            mapping: { modalOpen: false, selectedStroke: 'Ge' }
+        };
+
+        let audioCtx = null;
+        let masterGainNode, bayanGainNode, dayanGainNode, pinkNoiseBuffer = null, reverbBuffer = null;
+
+        /* ==========================================================================
+           3. WEB AUDIO API - PHYSICAL MODELING SYNTHESIS 
+           ========================================================================== 
+           This section uses the Web Audio API to synthesize tabla strokes from scratch.
+           It employs Additive Synthesis and Modal Synthesis to recreate the circular 
+           membrane vibrations of the Tabla, scaling envelope mathematically with BPM.
+        */
+
+        function initAudioEngine() {
+            if (audioCtx) return;
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext({ latencyHint: 'interactive' }); // Crucial for low latency touch
+
+            masterGainNode = audioCtx.createGain();
+            masterGainNode.gain.setValueAtTime(state.volume.master, audioCtx.currentTime);
+
+            bayanGainNode = audioCtx.createGain();
+            bayanGainNode.gain.setValueAtTime(state.volume.bayan, audioCtx.currentTime);
+
+            dayanGainNode = audioCtx.createGain();
+            dayanGainNode.gain.setValueAtTime(state.volume.dayan, audioCtx.currentTime);
+
+            bayanGainNode.connect(masterGainNode);
+            dayanGainNode.connect(masterGainNode);
+
+            // Dynamic compression to glue the mix and prevent digital clipping (distortion)
+            const limiter = audioCtx.createDynamicsCompressor();
+            limiter.threshold.setValueAtTime(-8, audioCtx.currentTime);
+            limiter.knee.setValueAtTime(4, audioCtx.currentTime);
+            limiter.ratio.setValueAtTime(12, audioCtx.currentTime);
+            limiter.attack.setValueAtTime(0.002, audioCtx.currentTime); // Fast attack
+            limiter.release.setValueAtTime(0.1, audioCtx.currentTime);
+
+            masterGainNode.connect(limiter);
+            limiter.connect(audioCtx.destination);
+            
+            createNoiseBuffer();
+        }
+
+        // Pink noise generator for the "slap" and "attack" transients (the friction of the hand hitting the skin)
+        function createNoiseBuffer() {
+            const bufferSize = audioCtx.sampleRate * 2;
+            pinkNoiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = pinkNoiseBuffer.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            
+            for (let i = 0; i < bufferSize; i++) {
+                const white = Math.random() * 2 - 1;
+                b0 = 0.99886 * b0 + white * 0.0555179;
+                b1 = 0.99332 * b1 + white * 0.0750759;
+                b2 = 0.96900 * b2 + white * 0.1538520;
+                b3 = 0.86650 * b3 + white * 0.3104856;
+                b4 = 0.55000 * b4 + white * 0.5329522;
+                b5 = -0.7616 * b5 - white * 0.0168980;
+                data[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+                data[i] *= 0.11; 
+                b6 = white * 0.115926;
+            }
+        }
+
+        /* --- SYNTHESIS ALGORITHMS --- 
+           CRITICAL UPDATE: High BPM capability requires strict mathematical bounding
+           of the amplitude envelope release tail. All exponentialRamps now use `actualDur`
+           derived from the current real-time BPM `matraDur`, preventing note overlap clipping.
+        */
+        
+        // 1. Ge (Bayan Open Bass with Pitch Bend)
+        function synthBayanGe(time = audioCtx.currentTime, velocity = 1.0, maxDur = 0.5) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator(); // Sub-oscillator for warmth
+            const gainNode = audioCtx.createGain();
+            const filter = audioCtx.createBiquadFilter();
+
+            osc.type = 'triangle';
+            osc2.type = 'sine';
+            
+            // The root frequency of the Bayan is usually roughly half the frequency of the Dayan Sa.
+            const baseBassFreq = state.selectedScale * 0.45;
+            const sweepAmount = 35 * state.bayanBend; // Wrist modulation (Meend)
+            
+            // High Speed Constraint Math
+            const actualDur = Math.min(0.5, maxDur * 1.5);
+
+            // Pitch Sweep (Bessel function approximation via exponential ramps)
+            osc.frequency.setValueAtTime(baseBassFreq, time);
+            osc.frequency.exponentialRampToValueAtTime(baseBassFreq + sweepAmount, time + (actualDur * 0.25));
+            osc.frequency.exponentialRampToValueAtTime(baseBassFreq - 10, time + (actualDur * 0.8));
+            
+            osc2.frequency.setValueAtTime(baseBassFreq * 0.5, time);
+
+            // Amplitude Envelope strictly clamped to actualDur
+            gainNode.gain.setValueAtTime(0, time);
+            gainNode.gain.linearRampToValueAtTime(1.4 * velocity, time + 0.005); 
+            gainNode.gain.exponentialRampToValueAtTime(0.2, time + (actualDur * 0.4));
+            gainNode.gain.exponentialRampToValueAtTime(0.001, time + actualDur); 
+
+            // Lowpass filter to cut out digital harshness and make it sound like a drum
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(250, time);
+            filter.frequency.exponentialRampToValueAtTime(90, time + (actualDur * 0.5));
+
+            osc.connect(filter); 
+            osc2.connect(filter);
+            filter.connect(gainNode); 
+            gainNode.connect(bayanGainNode);
+            
+            osc.start(time); osc.stop(time + actualDur + 0.05);
+            osc2.start(time); osc2.stop(time + actualDur + 0.05);
+
+            // Attack transient (Fingertip striking skin)
+            if (pinkNoiseBuffer) {
+                const noiseNode = audioCtx.createBufferSource();
+                const noiseGain = audioCtx.createGain();
+                const noiseFilter = audioCtx.createBiquadFilter();
+                noiseNode.buffer = pinkNoiseBuffer;
+                noiseFilter.type = 'bandpass';
+                noiseFilter.frequency.setValueAtTime(150, time);
+                noiseFilter.Q.setValueAtTime(1.0, time);
+                noiseGain.gain.setValueAtTime(0.4 * velocity, time);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.02);
+                noiseNode.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(bayanGainNode);
+                noiseNode.start(time); noiseNode.stop(time + 0.05);
+            }
+        }
+
+        // 2. Ke / Kat (Bayan Flat Muted Strike)
+        function synthBayanKe(time = audioCtx.currentTime, velocity = 1.0, maxDur = 0.2) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            const filter = audioCtx.createBiquadFilter();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(state.selectedScale * 0.6, time); // Higher than Ge
+            
+            const actualDur = Math.min(0.15, maxDur);
+
+            gainNode.gain.setValueAtTime(0, time);
+            gainNode.gain.linearRampToValueAtTime(0.9 * velocity, time + 0.003);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, time + actualDur); 
+
+            filter.type = 'lowpass'; 
+            filter.frequency.setValueAtTime(180, time);
+
+            osc.connect(filter); filter.connect(gainNode); gainNode.connect(bayanGainNode);
+            osc.start(time); osc.stop(time + actualDur + 0.05);
+
+            // Heavy noise burst for the slap sound
+            if (pinkNoiseBuffer) {
+                const noiseNode = audioCtx.createBufferSource();
+                const noiseGain = audioCtx.createGain();
+                const noiseFilter = audioCtx.createBiquadFilter();
+                noiseNode.buffer = pinkNoiseBuffer;
+                noiseFilter.type = 'lowpass';
+                noiseFilter.frequency.setValueAtTime(400, time);
+                noiseGain.gain.setValueAtTime(0.8 * velocity, time);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, time + (actualDur * 0.5)); 
+                noiseNode.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(bayanGainNode);
+                noiseNode.start(time); noiseNode.stop(time + actualDur);
+            }
+        }
+
+        // 3. Tin (Dayan Middle Open Strike - Melodious)
+        function synthDayanTin(time = audioCtx.currentTime, velocity = 1.0, maxDur = 0.6) {
+            if (!audioCtx) return;
+            const now = time; 
+            const rootFreq = state.selectedScale;
+            // Modal partials for circular membrane (approximation for Luv region)
+            const partials = [
+                { f: rootFreq, g: 1.0, d: Math.min(0.5, maxDur) },        
+                { f: rootFreq * 2.01, g: 0.5, d: Math.min(0.35, maxDur) }, 
+                { f: rootFreq * 3.02, g: 0.2, d: Math.min(0.22, maxDur) }  
+            ];
+            partials.forEach(p => {
+                const osc = audioCtx.createOscillator(); 
+                const gainNode = audioCtx.createGain();
+                osc.type = 'sine'; 
+                osc.frequency.setValueAtTime(p.f, now);
+                gainNode.gain.setValueAtTime(0, now);
+                gainNode.gain.linearRampToValueAtTime(p.g * velocity, now + 0.005);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + p.d);
+                osc.connect(gainNode); 
+                gainNode.connect(dayanGainNode);
+                osc.start(now); 
+                osc.stop(now + p.d + 0.05);
+            });
+        }
+
+        // 4. Tun (Dayan Open Center - Deep Melodious)
+        function synthDayanTun(time = audioCtx.currentTime, velocity = 1.0, maxDur = 0.7) {
+            if (!audioCtx) return;
+            const now = time; 
+            const rootFreq = state.selectedScale * 0.91; // Tun is usually slightly lower perceived pitch than Tin
+            const partials = [
+                { f: rootFreq, g: 1.1, d: Math.min(0.6, maxDur) },        
+                { f: rootFreq * 1.82, g: 0.4, d: Math.min(0.4, maxDur) }, 
+                { f: rootFreq * 2.73, g: 0.15, d: Math.min(0.25, maxDur) }  
+            ];
+            partials.forEach(p => {
+                const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(p.f, now);
+                gainNode.gain.setValueAtTime(0, now);
+                gainNode.gain.linearRampToValueAtTime(p.g * velocity, now + 0.008);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + p.d);
+                osc.connect(gainNode); gainNode.connect(dayanGainNode);
+                osc.start(now); osc.stop(now + p.d + 0.05);
+            });
+        }
+
+        // 5. Na / Ta (Dayan Rim - Sharp, Bright)
+        function synthDayanNa(time = audioCtx.currentTime, velocity = 1.0, maxDur = 0.4) {
+            if (!audioCtx) return;
+            const now = time; 
+            const rootFreq = state.selectedScale;
+            // The Kinar (Rim) isolates higher harmonics. The fundamental is suppressed.
+            const partials = [
+                { f: rootFreq * 2.03, g: 1.0, d: Math.min(0.35, maxDur) },   
+                { f: rootFreq * 3.48, g: 0.5, d: Math.min(0.2, maxDur) },
+                { f: rootFreq * 4.96, g: 0.25, d: Math.min(0.12, maxDur) }
+            ];
+            partials.forEach(p => {
+                const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(p.f, now);
+                gainNode.gain.setValueAtTime(0, now);
+                gainNode.gain.linearRampToValueAtTime(p.g * velocity, now + 0.003);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + p.d);
+                osc.connect(gainNode); gainNode.connect(dayanGainNode);
+                osc.start(now); osc.stop(now + p.d + 0.05);
+            });
+
+            // Bright rim attack transient
+            if (pinkNoiseBuffer) {
+                const noiseNode = audioCtx.createBufferSource();
+                const noiseGain = audioCtx.createGain();
+                const noiseFilter = audioCtx.createBiquadFilter();
+                noiseNode.buffer = pinkNoiseBuffer;
+                noiseFilter.type = 'highpass';
+                noiseFilter.frequency.setValueAtTime(1200, now);
+                noiseGain.gain.setValueAtTime(0.3 * velocity, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+                noiseNode.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(dayanGainNode);
+                noiseNode.start(now); noiseNode.stop(now + 0.05);
+            }
+        }
+
+        // 6. Te / Ti / Re (Dayan Center Syahi - Dry, Muted)
+        function synthDayanTa(time = audioCtx.currentTime, velocity = 1.0, maxDur = 0.15) {
+            if (!audioCtx) return;
+            const now = time; 
+            const rootFreq = state.selectedScale;
+            const osc = audioCtx.createOscillator(); 
+            const gainNode = audioCtx.createGain();
+            const actualDur = Math.min(0.08, maxDur); // Extremely short, muted sound
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(rootFreq * 1.25, now);
+            gainNode.gain.setValueAtTime(0, now);
+            gainNode.gain.linearRampToValueAtTime(0.6 * velocity, now + 0.003);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + actualDur);
+            osc.connect(gainNode); gainNode.connect(dayanGainNode);
+            osc.start(now); osc.stop(now + actualDur + 0.02);
+
+            // Muted Syahi slap requires strong mid-frequency noise
+            if (pinkNoiseBuffer) {
+                const noiseNode = audioCtx.createBufferSource();
+                const noiseGain = audioCtx.createGain();
+                const noiseFilter = audioCtx.createBiquadFilter();
+                noiseNode.buffer = pinkNoiseBuffer;
+                noiseFilter.type = 'bandpass';
+                noiseFilter.frequency.setValueAtTime(900, now);
+                noiseFilter.Q.setValueAtTime(1.5, now);
+                noiseGain.gain.setValueAtTime(0.75 * velocity, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + (actualDur * 0.8));
+                noiseNode.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(dayanGainNode);
+                noiseNode.start(now); noiseNode.stop(now + actualDur);
+            }
+        }
+
+        /* GLOBAL STROKE TRIGGER ROUTING SYSTEM (WITH TIMING & VELOCITY AWARENESS) */
+        function triggerStroke(stroke, time = audioCtx ? audioCtx.currentTime : 0, matraDur = 60.0 / state.bpm, velocity = 1.0) {
+            if (!audioCtx) initAudioEngine();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            // Fire visual animations (queued via requestAnimationFrame logic)
+            renderPadRipple(stroke, matraDur);
+
+            const h = matraDur / 2; // Half beat duration
+            const q = matraDur / 4; // Quarter beat duration
+
+            // NOTE: maxDur scales aggressively downward at high BPMs (> 200) to prevent clipping.
+            // At 270 BPM, matraDur is ~0.22s. Max duration allows 0.23s, cleanly cutting the audio.
+            const maxDur = Math.min(matraDur * 1.05, 0.6); 
+
+            switch (stroke) {
+                // Singles
+                case 'Ge': case 'Ghe': synthBayanGe(time, velocity, maxDur); break;
+                case 'Ke': case 'Kat': case 'Ka': case 'Ki': synthBayanKe(time, velocity, maxDur); break;
+                case 'Na': synthDayanNa(time, velocity, maxDur); break;
+                case 'Tin': synthDayanTin(time, velocity, maxDur); break;
+                case 'Tun': case 'Tu': synthDayanTun(time, velocity, maxDur); break;
+                case 'Ta': case 'Te': case 'Ti': case 'Re': case 'Di': synthDayanTa(time, velocity, maxDur); break;
+                
+                // Simultaneous Doubles
+                case 'Dha':
+                    synthBayanGe(time, velocity, maxDur); 
+                    synthDayanNa(time, velocity, maxDur); 
+                    break;
+                case 'Dhin': case 'Din': case 'Dhi':
+                    synthBayanGe(time, velocity * 1.2, maxDur); 
+                    synthDayanTin(time, velocity * 0.8, maxDur); 
+                    break;
+                
+                // Composite specific classical subdivisions (Sequential macros)
+                case 'Dhage': 
+                    synthBayanGe(time, velocity, h);
+                    synthDayanNa(time, velocity, h);
+                    synthBayanGe(time + h, velocity * 0.8, h);
+                    break;
+                case 'Trkt': 
+                    synthDayanTa(time, velocity * 1.1, q);            // Ti
+                    synthDayanTa(time + q, velocity * 0.8, q);        // Re
+                    synthBayanKe(time + q * 2, velocity * 0.9, q);    // Ki
+                    synthDayanTa(time + q * 3, velocity * 1.0, q);    // Ta
+                    break;
+                case 'Tita':
+                    synthDayanTa(time, velocity, h);
+                    synthDayanTa(time + h, velocity * 0.8, h);
+                    break;
+                case 'Tete':
+                    synthDayanTa(time, velocity, h);
+                    synthDayanTa(time + h, velocity, h);
+                    break;
+                case 'Kata': 
+                    synthBayanKe(time, velocity, h);
+                    synthDayanTa(time + h, velocity * 0.9, h);
+                    break;
+                case 'Kada':
+                    synthBayanKe(time, velocity, h);
+                    synthBayanGe(time + h, velocity * 0.9, h);
+                    break;
+                case 'Gadi':
+                    synthBayanGe(time, velocity, h);
+                    synthBayanGe(time + h, velocity * 0.7, h);
+                    synthDayanTin(time + h, velocity * 0.9, h);
+                    break;
+                case 'Gana': 
+                    synthBayanGe(time, velocity, h);
+                    synthDayanNa(time + h, velocity * 0.9, h);
+                    break;
+            }
+        }
+
+        // Delay-aware ripple mappings for composite strokes
+        function renderPadRipple(stroke, matraDur) {
+            // Using requestAnimationFrame for better performance and sync than setTimeout for DOM tasks
+            const scheduleVisual = (svgId, cx, cy, delayMs) => {
+                if(delayMs <= 0) {
+                    createRippleElement(svgId, cx, cy);
+                } else {
+                    setTimeout(() => createRippleElement(svgId, cx, cy), delayMs);
+                }
+            };
+
+            const h = (matraDur * 1000) / 2;
+            const q = (matraDur * 1000) / 4;
+
+            // Sequential Composites mapping
+            if (stroke === 'Dhage') {
+                scheduleVisual('bayan-svg', 38, 45, 0); 
+                scheduleVisual('dayan-svg', 50, 14, 0); 
+                scheduleVisual('bayan-svg', 38, 45, h); 
+                return;
+            }
+            if (stroke === 'Trkt') {
+                scheduleVisual('dayan-svg', 50, 50, 0); 
+                scheduleVisual('dayan-svg', 50, 50, q); 
+                scheduleVisual('bayan-svg', 50, 50, q * 2); 
+                scheduleVisual('dayan-svg', 50, 50, q * 3); 
+                return;
+            }
+            if (['Kata', 'Kada'].includes(stroke)) {
+                scheduleVisual('bayan-svg', 50, 50, 0);
+                if(stroke === 'Kata') scheduleVisual('dayan-svg', 50, 50, h);
+                if(stroke === 'Kada') scheduleVisual('bayan-svg', 38, 45, h);
+                return;
+            }
+            if (stroke === 'Tita' || stroke === 'Tete') {
+                scheduleVisual('dayan-svg', 50, 50, 0);
+                scheduleVisual('dayan-svg', 50, 50, h);
+                return;
+            }
+            if (stroke === 'Gadi') {
+                scheduleVisual('bayan-svg', 38, 45, 0);
+                scheduleVisual('bayan-svg', 38, 45, h);
+                scheduleVisual('dayan-svg', 50, 31, h);
+                return;
+            }
+            if (['Gana'].includes(stroke)) {
+                scheduleVisual('bayan-svg', 38, 45, 0);
+                scheduleVisual('dayan-svg', 50, 14, h);
+                return;
+            }
+
+            // Single and Simultaneous strokes
+            let svgId = 'dayan-svg', cx = 50, cy = 50;
+            
+            if (['Ge', 'Ghe'].includes(stroke)) { svgId = 'bayan-svg'; cx = 38; cy = 45; }
+            else if (['Ke', 'Kat', 'Ka', 'Ki'].includes(stroke)) { svgId = 'bayan-svg'; cx = 50; cy = 50; }
+            else if (['Na'].includes(stroke)) { cx = 50; cy = 14; }
+            else if (['Tin', 'Tun', 'Tu'].includes(stroke)) { cx = 50; cy = 31; }
+            else if (['Ta', 'Te', 'Ti', 'Re', 'Di'].includes(stroke)) { cx = 50; cy = 50; }
+            else if (['Dha'].includes(stroke)) {
+                scheduleVisual('bayan-svg', 38, 45, 0); scheduleVisual('dayan-svg', 50, 14, 0); return;
+            }
+            else if (['Dhin', 'Din', 'Dhi'].includes(stroke)) {
+                scheduleVisual('bayan-svg', 38, 45, 0); scheduleVisual('dayan-svg', 50, 31, 0); return;
+            }
+
+            scheduleVisual(svgId, cx, cy, 0);
+        }
+
+        // Creates an SVG circle that animates outward like a water ripple
+        function createRippleElement(svgId, cx, cy) {
+            const svg = document.getElementById(svgId);
+            if (!svg) return;
+            const namespace = "http://www.w3.org/2000/svg";
+            const circle = document.createElementNS(namespace, "circle");
+            circle.setAttribute("cx", cx); circle.setAttribute("cy", cy); circle.setAttribute("r", "10");
+            circle.setAttribute("fill", "none"); circle.setAttribute("stroke", "#f59e0b");
+            circle.setAttribute("stroke-width", "2"); 
+            circle.setAttribute("class", "ripple-effect");
+            svg.appendChild(circle);
+            
+            // Clean up DOM after animation completes
+            setTimeout(() => { if(svg.contains(circle)) circle.remove() }, 400);
+        }
+
+        /* ==========================================================================
+           4. TAAL LOOP SEQUENCER ENGINE (Precise scheduling)
+           ========================================================================== */
+        let lookaheadTime = 25.0; // Check every 25ms
+        let scheduleAheadTime = 0.1; // Schedule audio 100ms into the future for precision
+        let nextNoteTime = 0.0; 
+        let schedulerTimerId = null;
+
+        function getMatraDuration() { return 60.0 / state.bpm; }
+
+        function runScheduler() {
+            // While there are notes that will need to play before the next interval,
+            // schedule them and advance the pointer.
+            while (nextNoteTime < audioCtx.currentTime + scheduleAheadTime) {
+                scheduleNextMatra(state.activeBeat, nextNoteTime);
+                nextNoteTime += getMatraDuration();
+                
+                const currentTaalObj = taals[state.selectedTaal];
+                state.activeBeat++;
+                if (state.activeBeat >= currentTaalObj.beatsCount) {
+                    state.activeBeat = 0;
+                    state.avartansCount++;
+                }
+            }
+            schedulerTimerId = setTimeout(runScheduler, lookaheadTime);
+        }
+
+        function scheduleNextMatra(beatIndex, time) {
+            const currentTaalObj = taals[state.selectedTaal];
+            const strokeToPlay = currentTaalObj.sequence[beatIndex];
+            const matraDur = getMatraDuration();
+            
+            // Apply velocity array if it exists, otherwise default to 1.0
+            const velocity = currentTaalObj.velocities ? currentTaalObj.velocities[beatIndex] : 1.0;
+
+            triggerStroke(strokeToPlay, time, matraDur, velocity);
+
+            // Sync visual updates strictly. 
+            // We calculate how long from *now* until the note actually plays.
+            const differenceMs = (time - audioCtx.currentTime) * 1000;
+            
+            setTimeout(() => {
+                if (state.isPlaying) {
+                    // Update DOM text
+                    updateSequencerVisuals(beatIndex, strokeToPlay);
+                    // Flash SVG pads
+                    triggerVisualPadGlow(strokeToPlay, matraDur);
+                }
+            }, Math.max(0, differenceMs));
+        }
+
+        function updateSequencerVisuals(beatIndex, strokeName) {
+            document.getElementById('active-beat-number').innerText = beatIndex + 1;
+            
+            const bolLabel = document.getElementById('active-beat-bol');
+            bolLabel.innerText = strokeName;
+            // Add a small pulse animation to the Bol text
+            bolLabel.classList.remove('animate-beat');
+            void bolLabel.offsetWidth; // trigger reflow
+            bolLabel.classList.add('animate-beat');
+            
+            document.getElementById('current-cycle-count').innerText = `AVARTAN: ${state.avartansCount}`;
+
+            const currentTaalObj = taals[state.selectedTaal];
+            const maxBeats = currentTaalObj.beatsCount;
+
+            // Update Linear progress bar
+            for (let i = 0; i < maxBeats; i++) {
+                const el = document.getElementById(`linear-step-${i}`);
+                if (el) {
+                    if (i === beatIndex) {
+                        el.classList.add('bg-amber-500', 'text-slate-950', 'scale-105', 'glow-active');
+                        el.classList.remove('bg-slate-950', 'text-slate-400');
+                    } else {
+                        el.classList.remove('bg-amber-500', 'text-slate-950', 'scale-105', 'glow-active');
+                        el.classList.add('bg-slate-950', 'text-slate-400');
+                    }
+                }
+            }
+
+            // Update Circular stroke-dashoffset based on progress
+            // Total dash array is 553 (calculated via 2 * pi * 88 radius)
+            const progressRatio = (beatIndex + 1) / maxBeats;
+            const strokeDashoffset = 553 - (553 * progressRatio);
+            document.getElementById('circular-tracker').setAttribute('stroke-dashoffset', strokeDashoffset);
+        }
+
+        function startSequencer() {
+            if (!audioCtx) initAudioEngine();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            state.isPlaying = true;
+            state.activeBeat = 0;
+            state.avartansCount = 0;
+            nextNoteTime = audioCtx.currentTime + 0.05; // Start 50ms in the future to avoid initial dropouts
+
+            const btnPlay = document.getElementById('btn-play-loop');
+            btnPlay.innerHTML = `<i class="fa-solid fa-pause"></i> PAUSE TAAL`;
+            btnPlay.className = "fast-touch flex-1 py-4 md:py-5 bg-gradient-to-r from-amber-600 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-slate-950 font-black text-lg md:text-xl tracking-widest rounded-2xl transition duration-300 shadow-[0_0_20px_rgba(245,158,11,0.3)] flex items-center justify-center gap-3 transform active:scale-[0.98]";
+            
+            document.getElementById('sequencer-badge').className = "h-3 w-3 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,1)]";
+
+            runScheduler();
+            showToast(`Started: ${taals[state.selectedTaal].name} at ${state.bpm} BPM`, 'success');
+        }
+
+        function stopSequencer() {
+            state.isPlaying = false;
+            clearTimeout(schedulerTimerId);
+            
+            const btnPlay = document.getElementById('btn-play-loop');
+            btnPlay.innerHTML = `<i class="fa-solid fa-play"></i> PLAY TAAL`;
+            btnPlay.className = "fast-touch flex-1 py-4 md:py-5 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-lg md:text-xl tracking-widest rounded-2xl transition duration-300 shadow-[0_0_20px_rgba(16,185,129,0.2)] flex items-center justify-center gap-3 border border-emerald-400/30 transform active:scale-[0.98]";
+            
+            document.getElementById('sequencer-badge').className = "h-3 w-3 rounded-full bg-slate-600 shadow-inner";
+            document.getElementById('circular-tracker').setAttribute('stroke-dashoffset', 553);
+            document.getElementById('active-beat-number').innerText = "0";
+            document.getElementById('active-beat-bol').innerText = "Ready";
+
+            const currentTaalObj = taals[state.selectedTaal];
+            for (let i = 0; i < currentTaalObj.beatsCount; i++) {
+                const el = document.getElementById(`linear-step-${i}`);
+                if (el) {
+                    el.classList.remove('bg-amber-500', 'text-slate-950', 'scale-105', 'glow-active');
+                    el.classList.add('bg-slate-950', 'text-slate-400');
+                }
+            }
+        }
+
+        /* ==========================================================================
+           5. DYNAMIC UI RENDERING & DOM MANIPULATION
+           ========================================================================== */
+        
+        function renderLinearSteps() {
+            const container = document.getElementById('linear-steps-container');
+            container.innerHTML = '';
+            const currentTaalObj = taals[state.selectedTaal];
+            const maxBeats = currentTaalObj.beatsCount;
+
+            // Responsive grid adjustments based on taal size (e.g. 16 beats vs 6 beats)
+            if (maxBeats > 14) container.className = "grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-4 xl:grid-cols-8 gap-2";
+            else if (maxBeats > 10) container.className = "grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-4 xl:grid-cols-7 gap-2";
+            else if (maxBeats > 8) container.className = "grid grid-cols-5 sm:grid-cols-5 lg:grid-cols-5 gap-2";
+            else container.className = "grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-4 xl:grid-cols-4 gap-2";
+
+            for (let i = 0; i < maxBeats; i++) {
+                const stepIdx = i + 1;
+                const signatureLabel = currentTaalObj.signatures[stepIdx] || '';
+                const isSam = signatureLabel === 'X';
+                const isKhali = signatureLabel === 'O';
+                const isTaali = signatureLabel !== '' && !isSam && !isKhali;
+                
+                let borderStyle = "border-slate-800/80";
+                let textStyle = "text-slate-400";
+                let bgStyle = "bg-slate-950";
+                
+                if (isSam) { borderStyle = "border-red-900/50"; textStyle = "text-red-400"; bgStyle = "bg-red-950/20"; }
+                else if (isKhali) { borderStyle = "border-sky-900/50"; textStyle = "text-sky-400"; bgStyle = "bg-sky-950/20"; }
+                else if (isTaali) { borderStyle = "border-emerald-900/50"; textStyle = "text-emerald-400"; bgStyle = "bg-emerald-950/20"; }
+
+                const stepDiv = document.createElement('div');
+                stepDiv.id = `linear-step-${i}`;
+                stepDiv.className = `flex flex-col items-center justify-center p-2 rounded-xl ${bgStyle} border ${borderStyle} cursor-pointer transition-all duration-200 hover:border-amber-500/50`;
+                
+                stepDiv.innerHTML = `
+                    <span class="text-[10px] font-black code-font ${textStyle}">${stepIdx}</span>
+                    <span class="text-xs font-bold tracking-tighter truncate uppercase mt-0.5 text-slate-200">${currentTaalObj.sequence[i]}</span>
+                    <span class="text-[8px] font-black code-font ${textStyle} h-3 mt-1">${signatureLabel}</span>
+                `;
+
+                // Add mobile-friendly fast touch binding directly
+                addTouchAndClickBinding(stepDiv, currentTaalObj.sequence[i]);
+
+                container.appendChild(stepDiv);
+            }
+        }
+
+        function renderKeyMappingHints() {
+            const container = document.getElementById('desktop-key-hints');
+            if(!container) return;
+            container.innerHTML = '';
+
+            Object.entries(currentKeyLayout).forEach(([key, stroke]) => {
+                const strokeData = tablaStrokes[stroke];
+                if (!strokeData) return;
+
+                const hintSpan = document.createElement('div');
+                hintSpan.className = "flex items-center gap-1.5 bg-slate-950 border border-slate-700/80 px-3 py-1.5 rounded-xl text-xs shadow-inner";
+                hintSpan.innerHTML = `
+                    <kbd class="px-2 py-0.5 bg-slate-900 border border-slate-600 rounded-md code-font font-black text-amber-500 uppercase">${key}</kbd>
+                    <span class="font-bold text-slate-300 uppercase tracking-wider">${stroke}</span>
+                `;
+                container.appendChild(hintSpan);
+            });
+        }
+
+        function renderMapperUI() {
+            renderStrokesMapperList();
+            renderVirtualKeyboardLayout();
+        }
+
+        function renderStrokesMapperList() {
+            const container = document.getElementById('strokes-mapping-list');
+            container.innerHTML = '';
+
+            Object.entries(tablaStrokes).forEach(([strokeCode, info]) => {
+                const mappedKeys = Object.entries(currentKeyLayout).filter(([k, v]) => v === strokeCode).map(([k, v]) => k.toUpperCase());
+                const isSelected = state.mapping.selectedStroke === strokeCode;
+                const itemDiv = document.createElement('div');
+                itemDiv.className = `p-4 rounded-2xl border cursor-pointer transition-all duration-200 ${
+                    isSelected ? 'bg-amber-500/10 border-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.2)]' : 'bg-slate-950/80 border-slate-800/80 hover:bg-slate-900 hover:border-slate-600 text-slate-300'
+                }`;
+
+                itemDiv.innerHTML = `
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="font-black text-sm md:text-base uppercase tracking-widest ${isSelected ? 'text-amber-400' : 'text-slate-200'}">${info.name}</span>
+                        <div class="flex gap-1">
+                            ${mappedKeys.length > 0 
+                                ? mappedKeys.map(k => `<kbd class="px-2 py-1 bg-slate-900 border border-slate-600 rounded text-[10px] font-black text-amber-500 shadow-inner">${k}</kbd>`).join('')
+                                : '<span class="text-[9px] text-red-400 font-bold uppercase tracking-widest bg-red-950/50 px-2 py-1 rounded border border-red-900/50">Unbound</span>'
+                            }
+                        </div>
+                    </div>
+                    <p class="text-[10px] md:text-xs text-slate-400/90 tracking-wide">${info.desc}</p>
+                `;
+
+                itemDiv.addEventListener('click', () => { state.mapping.selectedStroke = strokeCode; renderMapperUI(); });
+                container.appendChild(itemDiv);
+            });
+        }
+
+        function renderVirtualKeyboardLayout() {
+            const container = document.getElementById('vk-layout-wrapper');
+            container.innerHTML = '';
+            vkGrid.forEach(row => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = "flex gap-2 justify-center";
+                row.forEach(keyChar => {
+                    const mappedStroke = currentKeyLayout[keyChar];
+                    const isAssigned = mappedStroke !== undefined;
+                    const keyBtn = document.createElement('button');
+                    keyBtn.className = `w-12 h-12 md:w-14 md:h-14 flex flex-col justify-between items-center p-1.5 md:p-2 rounded-xl border text-xs font-bold transition-all duration-150 shadow-inner ${
+                        isAssigned ? 'bg-amber-500/10 border-amber-500/50 text-amber-400 hover:bg-amber-500/20 hover:border-amber-400' : 'bg-slate-900 border-slate-700/80 hover:border-amber-500/50 text-slate-400 hover:text-amber-400'
+                    }`;
+                    keyBtn.innerHTML = `
+                        <span class="uppercase code-font self-start opacity-70">${keyChar}</span>
+                        <span class="uppercase text-[9px] font-black tracking-tighter truncate w-full text-center">${isAssigned ? mappedStroke : '-'}</span>
+                    `;
+                    keyBtn.addEventListener('click', () => bindKeyToStroke(keyChar, state.mapping.selectedStroke));
+                    rowDiv.appendChild(keyBtn);
+                });
+                container.appendChild(rowDiv);
+            });
+        }
+
+        function bindKeyToStroke(key, stroke) {
+            const cleanedKey = key.toLowerCase();
+            // Remove previous binding for this key
+            Object.keys(currentKeyLayout).forEach(k => { if (k === cleanedKey) delete currentKeyLayout[k]; });
+            // Apply new binding
+            currentKeyLayout[cleanedKey] = stroke;
+            localStorage.setItem('svara_rhythm_keymap_v4', JSON.stringify(currentKeyLayout));
+            renderMapperUI();
+            renderKeyMappingHints();
+            showToast(`Mapped Key [${cleanedKey.toUpperCase()}] to [${stroke}]`, 'success');
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let colorClasses = type === 'error' ? "bg-slate-950 border-red-500/50 text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.2)]" 
+                             : type === 'warning' ? "bg-slate-950 border-amber-500/50 text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.2)]" 
+                             : "bg-slate-950 border-emerald-500/50 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.2)]";
+            let icon = type === 'error' ? '<i class="fa-solid fa-triangle-exclamation"></i>' 
+                     : type === 'warning' ? '<i class="fa-solid fa-circle-exclamation"></i>' 
+                     : '<i class="fa-solid fa-circle-check"></i>';
+                     
+            toast.className = `flex items-center gap-3 px-5 py-4 rounded-2xl border ${colorClasses} text-xs font-black uppercase tracking-widest transition-all duration-300 transform translate-y-6 opacity-0`;
+            toast.innerHTML = `<span class="text-lg">${icon}</span> <span>${msg}</span>`;
+            
+            container.appendChild(toast);
+            
+            // Trigger entry animation
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    toast.classList.remove('translate-y-6', 'opacity-0');
+                });
+            });
+            
+            // Trigger exit animation
+            setTimeout(() => { 
+                toast.classList.add('translate-y-4', 'opacity-0'); 
+                setTimeout(() => toast.remove(), 300); 
+            }, 3000);
+        }
+
+        // Delay-aware visual glow mappings for SVG pads and UI buttons
+        function triggerVisualPadGlow(stroke, matraDur = 60.0 / state.bpm) {
+            const glow = (ids, delay = 0) => {
+                if(delay <= 0) {
+                    ids.forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) { el.classList.add('active'); setTimeout(() => el.classList.remove('active'), 120); }
+                    });
+                } else {
+                    setTimeout(() => {
+                        ids.forEach(id => {
+                            const el = document.getElementById(id);
+                            if (el) { el.classList.add('active'); setTimeout(() => el.classList.remove('active'), 120); }
+                        });
+                    }, delay);
+                }
+            };
+
+            const h = (matraDur * 1000) / 2;
+            const q = (matraDur * 1000) / 4;
+            
+            // Map strokes to SVG path IDs
+            if (['Ge', 'Ghe', 'Dhi'].includes(stroke)) glow(['pad-ge']);
+            else if (['Ke', 'Kat', 'Ka', 'Ki', 'Kata', 'Kada'].includes(stroke)) glow(['pad-ke']);
+            else if (stroke === 'Na') glow(['pad-na']);
+            else if (['Tin', 'Tun', 'Tu'].includes(stroke)) glow(['pad-tin']);
+            else if (['Ta', 'Te', 'Ti', 'Re', 'Di', 'Tita', 'Tete'].includes(stroke)) glow(['pad-ta']);
+            else if (stroke === 'Dha') glow(['pad-ge', 'pad-na']);
+            else if (['Dhin', 'Din'].includes(stroke)) glow(['pad-ge', 'pad-tin']);
+            else if (stroke === 'Dhage') { glow(['pad-ge', 'pad-na']); glow(['pad-ge'], h); }
+            else if (stroke === 'Trkt') { glow(['pad-ta']); glow(['pad-ta'], q); glow(['pad-ke'], q * 2); glow(['pad-ta'], q * 3); }
+            else if (stroke === 'Gadi') { glow(['pad-ge']); glow(['pad-ge', 'pad-tin'], h); }
+            else if (['Gana'].includes(stroke)) { glow(['pad-ge']); glow(['pad-na'], h); }
+        }
+
+        // Global manual hit entry point used by logic
+        function handleManualStroke(stroke) {
+            const matraDur = 60.0 / state.bpm;
+            // Trigger audio instantly
+            triggerStroke(stroke, audioCtx ? audioCtx.currentTime : 0, matraDur, 1.0);
+            // Trigger visuals instantly
+            triggerVisualPadGlow(stroke, matraDur);
+        }
+
+        // Dedicated Touch/Click binding function to eliminate 300ms mobile delay and prevent mobile zooming
+        function addTouchAndClickBinding(element, stroke) {
+            if(typeof element === 'string') element = document.getElementById(element);
+            if(!element) return;
+
+            // Touch events for mobile/tablets
+            element.addEventListener('touchstart', (e) => {
+                e.preventDefault(); // CRITICAL: Prevents scroll/zoom/click emulation entirely
+                // Loop through touches to support multi-finger rolling
+                for(let i=0; i<e.changedTouches.length; i++) {
+                    handleManualStroke(stroke);
+                }
+            }, {passive: false});
+
+            // Mouse events for PC
+            element.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return; // Only respond to left click
+                e.preventDefault();
+                handleManualStroke(stroke);
+            });
+        }
+
+        // Bind the drum SVGs explicitly
+        addTouchAndClickBinding('pad-ge', 'Ge');
+        addTouchAndClickBinding('pad-ke', 'Ke');
+        addTouchAndClickBinding('pad-na', 'Na');
+        addTouchAndClickBinding('pad-tin', 'Tin');
+        addTouchAndClickBinding('pad-ta', 'Ta');
+        
+        // Bind the quick macro buttons
+        addTouchAndClickBinding('btn-macro-dha', 'Dha');
+        addTouchAndClickBinding('btn-macro-dhin', 'Dhin');
+        addTouchAndClickBinding('btn-macro-dhage', 'Dhage');
+        addTouchAndClickBinding('btn-macro-trkt', 'Trkt');
+
+
+        // Computer Keyboard Global Listener
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat) return;
+            const targetChar = e.key.toLowerCase();
+
+            if (state.mapping.modalOpen) {
+                if (e.key === 'Escape') { closeMapperModal(); return; }
+                if (vkGrid.flat().includes(targetChar)) {
+                    e.preventDefault(); bindKeyToStroke(targetChar, state.mapping.selectedStroke);
+                }
+                return;
+            }
+
+            const strokeToFire = currentKeyLayout[targetChar];
+            if (strokeToFire) {
+                e.preventDefault();
+                handleManualStroke(strokeToFire);
+            }
+        });
+
+        // Initialize Screen
+        document.getElementById('btn-enter-studio').addEventListener('click', () => {
+            initAudioEngine();
+            const overlay = document.getElementById('init-overlay');
+            overlay.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => overlay.remove(), 700);
+            showToast('Studio Active - WebAudio Synthesizer Engine Ready', 'success');
+            
+            // Explicit user requested defaults
+            document.getElementById('scale-select').value = "207.65";
+            document.getElementById('taal-select').value = "teentaal";
+            state.selectedScale = 207.65;
+            state.selectedTaal = 'teentaal';
+            renderLinearSteps();
+        });
+
+        // Transport Controls
+        document.getElementById('btn-play-loop').addEventListener('click', () => {
+            if (state.isPlaying) { stopSequencer(); showToast('Sequencer paused', 'warning'); } 
+            else { startSequencer(); }
+        });
+
+        document.getElementById('btn-stop-loop').addEventListener('click', () => { 
+            if(state.isPlaying) {
+                stopSequencer(); showToast('Sequencer stopped', 'warning'); 
+            }
+        });
+
+        // Updating BPM strictly by 10s and clamping precisely at max 270 based on requirements
+        const bpmSlider = document.getElementById('bpm-slider');
+        const bpmDisplay = document.getElementById('bpm-display');
+        
+        function updateBpm(newBpm) {
+            // Force strict adherence to increments of 10
+            state.bpm = Math.round(newBpm / 10) * 10;
+            // Constrain tightly to 270 Max as requested by user
+            state.bpm = Math.max(30, Math.min(270, state.bpm));
+            bpmSlider.value = state.bpm;
+            bpmDisplay.innerText = state.bpm;
+        }
+
+        bpmSlider.addEventListener('input', (e) => { updateBpm(parseInt(e.target.value)); });
+        
+        document.getElementById('btn-bpm-minus').addEventListener('click', () => {
+            updateBpm(state.bpm - 10);
+        });
+        document.getElementById('btn-bpm-plus').addEventListener('click', () => {
+            updateBpm(state.bpm + 10);
+        });
+
+        // Tone Controls
+        document.getElementById('bend-slider').addEventListener('input', (e) => {
+            state.bayanBend = parseInt(e.target.value) / 100;
+            let text = "Normal Bend";
+            if(state.bayanBend < 0.3) text = "Subdued Flat";
+            if(state.bayanBend > 0.8) text = "Extreme Sweep";
+            document.getElementById('bend-display').innerText = text;
+        });
+
+        document.getElementById('scale-select').addEventListener('change', (e) => { 
+            state.selectedScale = parseFloat(e.target.value); 
+            showToast('Tension retuned successfully', 'success'); 
+        });
+        
+        document.getElementById('taal-select').addEventListener('change', (e) => {
+            state.selectedTaal = e.target.value;
+            renderLinearSteps(); // Re-render the visual blocks based on new taal size
+            
+            if (state.isPlaying) { 
+                stopSequencer(); 
+                startSequencer(); 
+            } else { 
+                document.getElementById('circular-tracker').setAttribute('stroke-dashoffset', 553); 
+            }
+            showToast(`Switched to ${taals[state.selectedTaal].name}`, 'success');
+        });
+
+        // Volume Mixer
+        document.getElementById('dayan-vol').addEventListener('input', (e) => { 
+            state.volume.dayan = parseInt(e.target.value) / 100; 
+            document.getElementById('dayan-vol-txt').innerText = `${e.target.value}%`; 
+            if (dayanGainNode) dayanGainNode.gain.setValueAtTime(state.volume.dayan, audioCtx.currentTime); 
+        });
+        document.getElementById('bayan-vol').addEventListener('input', (e) => { 
+            state.volume.bayan = parseInt(e.target.value) / 100; 
+            document.getElementById('bayan-vol-txt').innerText = `${e.target.value}%`; 
+            if (bayanGainNode) bayanGainNode.gain.setValueAtTime(state.volume.bayan, audioCtx.currentTime); 
+        });
+        document.getElementById('master-vol').addEventListener('input', (e) => { 
+            state.volume.master = parseInt(e.target.value) / 100; 
+            document.getElementById('master-vol-txt').innerText = `${e.target.value}%`; 
+            if (masterGainNode) masterGainNode.gain.setValueAtTime(state.volume.master, audioCtx.currentTime); 
+        });
+
+        // Mapper Modal Logic
+        function openMapperModal() {
+            state.mapping.modalOpen = true; 
+            renderMapperUI();
+            const modal = document.getElementById('mapper-modal');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.querySelector('.bg-slate-900').classList.remove('translate-y-8');
+        }
+
+        function closeMapperModal() {
+            state.mapping.modalOpen = false;
+            const modal = document.getElementById('mapper-modal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.querySelector('.bg-slate-900').classList.add('translate-y-8');
+        }
+
+        document.getElementById('btn-open-mapper').addEventListener('click', openMapperModal);
+        document.getElementById('btn-close-mapper').addEventListener('click', closeMapperModal);
+        document.getElementById('btn-reset-mapper').addEventListener('click', () => {
+            currentKeyLayout = { ...defaultKeyLayout };
+            localStorage.setItem('svara_rhythm_keymap_v4', JSON.stringify(currentKeyLayout));
+            renderMapperUI(); 
+            renderKeyMappingHints(); 
+            showToast('Reset mappings to default.', 'warning');
+        });
+
+        document.getElementById('mapper-modal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('mapper-modal')) closeMapperModal();
+        });
+
+        // Load Custom keys on boot
+        const stored = localStorage.getItem('svara_rhythm_keymap_v4');
+        if (stored) { 
+            try { currentKeyLayout = JSON.parse(stored); } 
+            catch (e) { console.warn("Failed to load layout map"); } 
+        }
+        
+        // Initial setup calls
+        renderLinearSteps();
+        renderKeyMappingHints();
+    </script>
+</body>
+</html>

@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <!-- Responsive viewport for mobile, tablet, and desktop -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soham Deshmukh</title>
+
+    <!-- Lightning-Themed Inline SVG Favicon (URL-encoded, no external file needed) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234c0bd9'/%3E%3Cstop offset='100%25' stop-color='%2312032e'/%3E%3C/linearGradient%3E%3ClinearGradient id='bolt' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23fde047'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23bg)'/%3E%3Cpath d='M36 8L14 36h15l-4 20 25-30H35l1-18z' fill='url(%23bolt)' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+    <!-- Load Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Load Inter (body) and Outfit (display headings) Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Config for Custom Fonts and #4c0bd9 Dark Palette -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Outfit', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: '#4c0bd9',
+                        darkbg: '#080214',
+                        cardbg: '#120729',
+                        accent: '#ef4444',
+                        gold: '#f59e0b',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom Styling for Hero Shimmer, Wave Animation, and Phone Compatibility -->
+    <style>
+        /* Animated Gradient Shimmer for Soham's Name */
+        @keyframes heroGradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .hero-name-gradient {
+            background: linear-gradient(90deg, #c4b5fd, #f0abfc, #fde047, #a78bfa, #c4b5fd);
+            background-size: 250% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: heroGradientShift 6s ease infinite;
+            filter: drop-shadow(0 0 24px rgba(167, 139, 250, 0.35));
+        }
+
+        /* Subtle Waving Hand Animation */
+        @keyframes gentleWave {
+            0%, 100% { transform: rotate(0deg); }
+            20% { transform: rotate(16deg); }
+            40% { transform: rotate(-10deg); }
+            60% { transform: rotate(12deg); }
+            80% { transform: rotate(-4deg); }
+        }
+
+        .wave-hand {
+            display: inline-block;
+            transform-origin: 70% 70%;
+            animation: gentleWave 2.4s ease-in-out infinite;
+        }
+
+        /* Respect user reduced motion preferences */
+        @media (prefers-reduced-motion: reduce) {
+            .hero-name-gradient,
+            .wave-hand {
+                animation: none;
+            }
+        }
+
+        /* Prevent iOS tap highlight flashes on interactive elements */
+        a, button {
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#070210] bg-[radial-gradient(ellipse_at_top,_rgba(76,11,217,0.52)_0%,_rgba(28,7,74,0.72)_42%,_rgba(7,2,16,1)_100%)] bg-fixed text-zinc-100 font-sans antialiased selection:bg-[#4c0bd9]/50 selection:text-violet-100 overflow-x-hidden">
+
+    <!-- Ambient #4c0bd9 Dark Gradient Glows -->
+    <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        <div class="absolute -top-44 -left-32 w-72 sm:w-[28rem] h-72 sm:h-[28rem] bg-[#4c0bd9]/35 rounded-full blur-3xl"></div>
+        <div class="absolute top-1/3 -right-40 w-72 sm:w-[26rem] h-72 sm:h-[26rem] bg-violet-700/20 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-0 left-1/4 w-64 sm:w-[24rem] h-64 sm:h-[24rem] bg-[#4c0bd9]/25 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- Custom Toast Notification Box (Phone-friendly positioning, replaces alert()) -->
+    <div id="toast-box" role="status" aria-live="polite" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 hidden sm:max-w-sm bg-[#160833]/95 border border-violet-500/40 text-zinc-100 px-5 py-3.5 rounded-2xl shadow-2xl shadow-[#4c0bd9]/30 backdrop-blur-md transition-all duration-300">
+        <div class="flex items-start gap-3">
+            <span id="toast-icon" class="text-amber-400 text-lg mt-0.5 shrink-0">⚡</span>
+            <p id="toast-message" class="text-sm leading-relaxed text-zinc-200"></p>
+        </div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-[#090218]/85 backdrop-blur-xl border-b border-violet-500/20">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between gap-2 h-16">
+                <!-- Brand / Name (Safe truncation on narrow phones) -->
+                <a href="#top" class="flex items-center gap-2.5 group min-w-0">
+                    <span class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-[#4c0bd9] via-violet-600 to-amber-500 flex items-center justify-center text-white font-extrabold text-sm shadow-lg shadow-[#4c0bd9]/40 group-hover:scale-105 transition-transform">
+                        ⚡
+                    </span>
+                    <span class="font-display font-bold text-sm sm:text-lg tracking-tight text-white truncate">
+                        Soham Satishkumar Deshmukh
+                    </span>
+                </a>
+
+                <!-- Desktop Links -->
+                <nav class="hidden md:flex items-center gap-1 shrink-0">
+                    <a href="#about-me" class="px-3.5 py-2 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-violet-500/15 transition-colors">About Me</a>
+                    <a href="#bansuri-audio" class="px-3.5 py-2 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-violet-500/15 transition-colors">My Bansuri</a>
+                    <a href="#projects" class="px-3.5 py-2 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-violet-500/15 transition-colors">Projects</a>
+                    <a href="#science" class="px-3.5 py-2 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-violet-500/15 transition-colors">Science Corner</a>
+                    <a href="#contact" class="px-3.5 py-2 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-violet-500/15 transition-colors">Contact</a>
+                </nav>
+
+                <!-- Mobile Menu Toggle Button (44px+ touch target) -->
+                <button id="mobile-menu-btn" aria-label="Toggle Menu" aria-expanded="false" class="md:hidden shrink-0 w-11 h-11 flex items-center justify-center rounded-xl text-zinc-300 hover:text-white hover:bg-violet-500/20 transition-colors">
+                    <svg id="menu-open-icon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                    <svg id="menu-close-icon" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Dropdown Menu -->
+        <nav id="mobile-menu" class="hidden md:hidden border-t border-violet-500/20 bg-[#0b031d]/95 backdrop-blur-xl px-4 py-3 space-y-1">
+            <a href="#about-me" class="mobile-link block px-4 py-3.5 rounded-xl text-base font-medium text-zinc-200 hover:text-white hover:bg-violet-500/15">About Me</a>
+            <a href="#bansuri-audio" class="mobile-link block px-4 py-3.5 rounded-xl text-base font-medium text-zinc-200 hover:text-white hover:bg-violet-500/15">My Bansuri</a>
+            <a href="#projects" class="mobile-link block px-4 py-3.5 rounded-xl text-base font-medium text-zinc-200 hover:text-white hover:bg-violet-500/15">Projects</a>
+            <a href="#science" class="mobile-link block px-4 py-3.5 rounded-xl text-base font-medium text-zinc-200 hover:text-white hover:bg-violet-500/15">Science Corner</a>
+            <a href="#contact" class="mobile-link block px-4 py-3.5 rounded-xl text-base font-medium text-zinc-200 hover:text-white hover:bg-violet-500/15">Contact &amp; GitHub</a>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main id="top" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20 space-y-16 sm:space-y-24">
+
+        <!-- HERO SECTION -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <!-- Left Intro Text -->
+            <div class="lg:col-span-7 space-y-5 sm:space-y-6">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#160836]/90 border border-violet-500/30 text-xs sm:text-sm text-violet-200 max-w-full">
+                    <span class="w-2 h-2 shrink-0 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span class="truncate sm:whitespace-normal">Proudly Indian 🇮🇳 &bull; Coder, Musician &amp; Science Lover</span>
+                </div>
+
+                <!-- Upgraded Hero Heading -->
+                <div class="relative space-y-1">
+                    <!-- Soft glow behind the hero name -->
+                    <div class="absolute -inset-x-6 -top-4 h-28 bg-gradient-to-r from-[#4c0bd9]/25 via-fuchsia-500/15 to-amber-400/15 blur-2xl -z-10 pointer-events-none rounded-full"></div>
+
+                    <p class="font-display text-xl sm:text-2xl lg:text-3xl font-semibold text-violet-200/90 tracking-tight flex items-center gap-2">
+                        <span class="wave-hand" aria-hidden="true">👋</span>
+                        <span>Hey there! I'm</span>
+                    </p>
+
+                    <h1 class="font-display text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08]">
+                        <span class="hero-name-gradient">Soham Deshmukh</span>
+                    </h1>
+
+                    <!-- Stylish Gradient Accent Underline -->
+                    <div class="pt-2 flex items-center gap-2">
+                        <span class="h-1.5 w-20 sm:w-28 rounded-full bg-gradient-to-r from-[#4c0bd9] via-fuchsia-400 to-amber-400"></span>
+                        <span class="h-1.5 w-3 rounded-full bg-amber-400/80"></span>
+                        <span class="h-1.5 w-1.5 rounded-full bg-violet-400/80"></span>
+                    </div>
+                </div>
+
+                <p class="text-base sm:text-lg text-violet-100/80 leading-relaxed max-w-2xl">
+                    I'm a 13 year old who loves coding and building websites from scratch, playing the <strong class="text-white font-semibold">Bansuri</strong> and exploring <strong class="text-white font-semibold">Indian Classical Music</strong>, and have a deep interest in science, physics, astronomy, etc. & I enjoy learning new things and experimenting with ideas. This is my personal website where I share my projects, music, and thoughts. 
+                </p>
+
+                <!-- Quick Action Buttons (Full-width stack on small phones, row on larger screens) -->
+                <div class="flex flex-col sm:flex-row flex-wrap gap-3 pt-2">
+                    <a href="#projects" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#4c0bd9] to-violet-600 hover:from-violet-600 hover:to-fuchsia-600 text-white font-semibold text-sm sm:text-base shadow-lg shadow-[#4c0bd9]/40 transition-all hover:-translate-y-0.5 active:scale-[0.98]">
+                        <span>See My Projects</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </a>
+                    <a href="https://github.com/LightningSoham" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-[#18093a]/90 hover:bg-[#230e54] border border-violet-400/30 text-violet-100 font-semibold text-sm sm:text-base transition-all hover:-translate-y-0.5 active:scale-[0.98]">
+                        <!-- GitHub SVG Icon -->
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
+                        </svg>
+                        <span>GitHub Profile</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Right Personal Profile Card (Name, Age, DOB, Nationality) -->
+            <div class="lg:col-span-5">
+                <div class="bg-[#12062b]/85 border border-violet-500/25 rounded-3xl p-5 sm:p-8 shadow-2xl shadow-[#4c0bd9]/20 backdrop-blur-md space-y-5 sm:space-y-6">
+                    <div class="flex items-center justify-between gap-2 border-b border-violet-500/20 pb-4">
+                        <div>
+                            <p class="text-xs uppercase tracking-wider text-violet-300/70 font-semibold">Quick Bio</p>
+                            <h2 class="font-display text-xl font-bold text-white mt-0.5">Profile</h2>
+                        </div>
+                        <span class="px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold shrink-0">
+                            🇮🇳 Indian
+                        </span>
+                    </div>
+
+                    <!-- Personal Details Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+                        <div class="bg-[#0b031d]/80 border border-violet-500/20 rounded-2xl p-4">
+                            <p class="text-xs text-violet-300/70 font-medium">Name</p>
+                            <p class="text-base font-bold text-white mt-1">Soham Satishkumar Deshmukh</p>
+                        </div>
+                        <div class="bg-[#0b031d]/80 border border-violet-500/20 rounded-2xl p-4">
+                            <p class="text-xs text-violet-300/70 font-medium">Age</p>
+                            <p class="text-base font-bold text-white mt-1">13</p>
+                        </div>
+                        <div class="bg-[#0b031d]/80 border border-violet-500/20 rounded-2xl p-4">
+                            <p class="text-xs text-violet-300/70 font-medium">Date of Birth</p>
+                            <p class="text-base font-bold text-white mt-1">12ᵗʰ April 2013</p>
+                        </div>
+                        <div class="bg-[#0b031d]/80 border border-violet-500/20 rounded-2xl p-4">
+                            <p class="text-xs text-violet-300/70 font-medium">Nationality</p>
+                            <p class="text-base font-bold text-white mt-1">Indian 🇮🇳</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DESCRIPTION SECTION (ABOUT ME) -->
+        <section id="about-me" class="scroll-mt-24">
+            <div class="bg-gradient-to-br from-[#1a0842]/90 via-[#12062b]/90 to-[#0c0420]/95 border border-violet-500/30 rounded-3xl p-6 sm:p-10 shadow-2xl shadow-[#4c0bd9]/20 backdrop-blur-md space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-violet-500/20 pb-5">
+                    <div class="space-y-1">
+                        <p class="text-sm font-semibold uppercase tracking-wider text-violet-300">Who I Am</p>
+                        <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">About Me</h2>
+                    </div>
+                    <span class="inline-flex items-center gap-2 self-start sm:self-center px-4 py-1.5 rounded-full bg-[#4c0bd9]/25 border border-violet-400/30 text-violet-200 text-xs sm:text-sm font-medium">
+                        ⚡ Curious Mind &bull; Creator
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+                    <!-- Main Description Text -->
+                    <div class="lg:col-span-8 space-y-4 text-base sm:text-lg text-violet-100/85 leading-relaxed">
+                        <p>
+                            Hi! I'm <strong class="text-white font-semibold">Soham Satishkumar Deshmukh</strong>, a 13-year-old student and a proud Indian who loves learning new things. I enjoy both coding and music, and I have learned skills like coding, <strong class="text-amber-300 font-medium">Indian Classical Music</strong>, and playing the bansuri. 
+                        </p>
+                        <p>
+                            Using the skills I have learned, I have made many projects that you can see on this website—like <strong class="text-white font-semibold">SPSgames</strong> (a gaming hub), <strong class="text-white font-semibold">SwarRhytm</strong> (a Tabla player), <strong class="text-white font-semibold">Bansuri</strong> (a virtual bansuri player), and more. I have also built many websites for practice and made Python apps to help the people around me. Besides coding, I love playing <strong class="text-white font-semibold">Minecraft</strong>, which has helped me build my logical thinking!
+                        </p>
+                    </div>
+
+                    <!-- Highlight Tags / Quick Traits -->
+                    <div class="lg:col-span-4 bg-[#0b031d]/75 border border-violet-500/20 rounded-2xl p-5 space-y-3">
+                        <h3 class="text-sm font-semibold uppercase tracking-wider text-violet-300">Some of My Interests</h3>
+                        <ul class="space-y-2.5 text-sm text-zinc-200">
+                            <li class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 shrink-0 rounded-lg bg-[#4c0bd9]/30 flex items-center justify-center text-xs">⚡</span>
+                                <span>Building fun &amp; useful web apps</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 shrink-0 rounded-lg bg-amber-500/20 flex items-center justify-center text-xs">🎶</span>
+                                <span>Playing Bansuri &amp; learning ICM</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-500/25 flex items-center justify-center text-xs">🔭</span>
+                                <span>Exploring deep science &amp; space</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 shrink-0 rounded-lg bg-emerald-500/20 flex items-center justify-center text-xs">🚀</span>
+                                <span>Always learning something new</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- WHAT I'M INTO / THE THINGS I LOVE DOING SECTION -->
+        <section id="things-i-love" class="space-y-6 sm:space-y-8 scroll-mt-24">
+            <div class="space-y-2">
+                <p class="text-sm font-semibold uppercase tracking-wider text-violet-300">What I'm Into</p>
+                <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">The Things I Love Doing</h2>
+                <p class="text-violet-200/75 max-w-2xl text-sm sm:text-base">
+                    I don't like sticking to just one thing. Whether it's writing code, playing a peaceful raga, or figuring out how the universe works, I enjoy learning and creating.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+                <!-- Card 1: Coding & Websites -->
+                <div class="bg-[#12062b]/85 border border-violet-500/25 hover:border-violet-400/60 rounded-3xl p-6 sm:p-7 transition-all hover:-translate-y-1 shadow-lg shadow-[#4c0bd9]/10 space-y-4">
+                    <div class="w-12 h-12 rounded-2xl bg-[#4c0bd9]/25 border border-violet-400/30 flex items-center justify-center text-2xl">
+                        💻
+                    </div>
+                    <h3 class="font-display text-xl font-bold text-white">Coding &amp; Making Sites</h3>
+                    <p class="text-sm sm:text-base text-violet-100/75 leading-relaxed">
+                        I know how to build websites and web apps. I usually generate code by <strong>AI</strong> instead of doing it manually & them fix the bugs. I love turning ideas into real, working pages that anyone can open and use right in their browser.
+                    </p>
+                </div>
+
+                <!-- Card 2: Bansuri & ICM -->
+                <div class="bg-[#12062b]/85 border border-violet-500/25 hover:border-amber-400/50 rounded-3xl p-6 sm:p-7 transition-all hover:-translate-y-1 shadow-lg shadow-[#4c0bd9]/10 space-y-4">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-2xl">
+                        🎶
+                    </div>
+                    <h3 class="font-display text-xl font-bold text-white">Bansuri &amp; ICM</h3>
+                    <p class="text-sm sm:text-base text-violet-100/75 leading-relaxed">
+                        I play the Bansuri and know Indian Classical Music (ICM). From swaras and ragas to taals and rhythms, classical music is a huge part of my life—and I even build apps for it!
+                    </p>
+                </div>
+
+                <!-- Card 3: Science -->
+                <div class="bg-[#12062b]/85 border border-violet-500/25 hover:border-fuchsia-400/50 rounded-3xl p-6 sm:p-7 transition-all hover:-translate-y-1 shadow-lg shadow-[#4c0bd9]/10 space-y-4">
+                    <div class="w-12 h-12 rounded-2xl bg-fuchsia-500/15 border border-fuchsia-400/30 flex items-center justify-center text-2xl">
+                        🔬
+                    </div>
+                    <h3 class="font-display text-xl font-bold text-white">Deep Science Knowledge</h3>
+                    <p class="text-sm sm:text-base text-violet-100/75 leading-relaxed">
+                        I'm genuinely obsessed with science. I know tons of fascinating facts about physics, space, chemistry, and how things work—stuff that even most adults don't know unless they teach science!
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- BANSURI AUDIO PLAYER SECTION -->
+        <section id="bansuri-audio" class="scroll-mt-24">
+            <div class="bg-gradient-to-br from-[#190840]/90 via-[#12062b]/90 to-[#0b031d]/95 border border-violet-500/30 rounded-3xl p-5 sm:p-10 shadow-2xl shadow-[#4c0bd9]/20">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+                    <!-- Left Description -->
+                    <div class="lg:col-span-5 space-y-3">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold">
+                            🎧 Bansuri Recording
+                        </span>
+                        <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Listen to My Bansuri</h2>
+                        <p class="text-sm sm:text-base text-violet-100/75 leading-relaxed">
+                            Hit play to hear my recording loaded directly from <code class="px-2 py-0.5 rounded-lg bg-[#230e54] text-amber-300 text-xs">Bansuri.mp3</code> in the same folder.
+                        </p>
+                    </div>
+
+                    <!-- Right Custom Audio Player -->
+                    <div class="lg:col-span-7 bg-[#090218]/85 border border-violet-500/25 rounded-2xl p-4 sm:p-6 space-y-5">
+                        <!-- Native HTML5 Audio Element (Hidden, controlled via JS) -->
+                        <audio id="bansuri-track" preload="metadata" src="Bansuri.mp3"></audio>
+
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                                <!-- Play / Pause Button -->
+                                <button id="play-pause-btn" aria-label="Play or Pause Bansuri Audio" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#4c0bd9] via-violet-500 to-amber-500 hover:brightness-110 text-white flex items-center justify-center shadow-lg shadow-[#4c0bd9]/40 transition-transform active:scale-95 shrink-0">
+                                    <!-- Play Icon -->
+                                    <svg id="icon-play" class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M8 5v14l11-7z"></path>
+                                    </svg>
+                                    <!-- Pause Icon -->
+                                    <svg id="icon-pause" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>
+                                    </svg>
+                                </button>
+
+                                <div class="min-w-0">
+                                    <h3 class="font-display font-bold text-white text-base sm:text-lg truncate">Bansuri Performance</h3>
+                                    <p id="audio-status" class="text-xs sm:text-sm text-violet-200/70 truncate">Ready to play • Bansuri.mp3</p>
+                                </div>
+                            </div>
+
+                            <!-- Volume Control -->
+                            <div class="flex items-center gap-2 w-full sm:w-auto pt-1 sm:pt-0">
+                                <span class="text-violet-300 text-sm">🔊</span>
+                                <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume" class="flex-1 sm:w-20 accent-violet-500 cursor-pointer h-2">
+                            </div>
+                        </div>
+
+                        <!-- Progress / Seek Bar -->
+                        <div class="space-y-1.5">
+                            <input id="seek-bar" type="range" min="0" max="100" value="0" aria-label="Audio Progress" class="w-full h-2.5 bg-violet-950 rounded-lg accent-amber-400 cursor-pointer">
+                            <div class="flex justify-between text-xs text-violet-300/70 font-mono">
+                                <span id="current-time">0:00</span>
+                                <span id="total-duration">0:00</span>
+                            </div>
+                        </div>
+
+                        <!-- Helpful note if file isn't found in preview -->
+                        <p id="audio-error-msg" class="hidden text-xs text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3.5 py-2.5">
+                            Couldn't load <strong>Bansuri.mp3</strong> right now. Make sure the file named <strong>Bansuri.mp3</strong> is saved in the exact same folder as this HTML file!
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROJECTS SECTION (Now includes others.html alongside the other 4 projects) -->
+        <section id="projects" class="space-y-6 sm:space-y-8 scroll-mt-24">
+            <div class="space-y-2">
+                <p class="text-sm font-semibold uppercase tracking-wider text-violet-300">My Work</p>
+                <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">Projects I've Built</h2>
+                <p class="text-violet-200/75 max-w-2xl text-sm sm:text-base">
+                    Here are the websites and web apps I've created. Click the <strong class="text-white">Visit Site</strong> button on any card to open the project directly!
+                </p>
+            </div>
+
+            <!-- 5 Project Cards Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+
+                <!-- Project 1: SwarRhytm.html -->
+                <article class="group bg-[#12062b]/85 border border-violet-500/25 hover:border-violet-400/60 rounded-3xl p-5 sm:p-7 flex flex-col justify-between gap-6 transition-all hover:-translate-y-1 shadow-lg shadow-[#4c0bd9]/15">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="w-12 h-12 shrink-0 rounded-2xl bg-red-500/15 border border-red-400/30 flex items-center justify-center text-2xl">
+                                🥁
+                            </span>
+                            <span class="px-3 py-1 rounded-full bg-[#0b031d] border border-violet-500/25 text-xs font-mono text-violet-300 truncate">
+                                SwarRhytm.html
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="font-display text-xl sm:text-2xl font-bold text-white group-hover:text-violet-300 transition-colors">SwarRhythm</h3>
+                            <p class="text-sm sm:text-base text-violet-100/75 mt-2 leading-relaxed">
+                                SwarRhythm is a virtual Tabla studio I made for practicing Indian classical music. You can tap or use your keyboard to play the Tabla, tune it witth scales, adjust the tempo, and follow along with 20 traditional Taals of Indian Classical Music like Teentaal, Bhajni, and Dadra.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="pt-2">
+                        <a href="SwarRhytm.html" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#4c0bd9] to-violet-600 hover:from-violet-600 hover:to-fuchsia-600 text-white font-semibold text-sm shadow-md shadow-[#4c0bd9]/30 transition-all active:scale-[0.98]">
+                            <span>Visit Site</span>
+                            <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Project 2: bansuri.html -->
+                <article class="group bg-[#12062b]/85 border border-violet-500/25 hover:border-amber-400/60 rounded-3xl p-5 sm:p-7 flex flex-col justify-between gap-6 transition-all hover:-translate-y-1 shadow-lg shadow-[#4c0bd9]/15">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="w-12 h-12 shrink-0 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-2xl">
+                                🎋
+                            </span>
+                            <span class="px-3 py-1 rounded-full bg-[#0b031d] border border-violet-500/25 text-xs font-mono text-violet-300 truncate">
+                                bansuri.html
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="font-display text-xl sm:text-2xl font-bold text-white group-hover:text-amber-300 transition-colors">Virtual Bansuri</h3>
+                            <p class="text-sm sm:text-base text-violet-100/75 mt-2 leading-relaxed">
+                                A digital Bansuri you can actually play on your device! I combined my love for coding and Indian classical flute to build an interactive bansuri experience on the web. You can play it in all the scales of Bansuri & also all the komal shuddh and teevra swaras too.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="pt-2">
+                        <a href="bansuri.html" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm shadow-md shadow-amber-600/25 transition-all active:scale-[0.98]">
+                            <span>Visit Site</span>
+                            <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Project 3: sps.html -->
+                <article class="group bg-[#12062b]/85 border border-violet-500/25 hover:border-indigo-400/60 rounded-3xl p-5 sm:p-7 flex flex-col justify-between gap-6 transition-all hover:-translate-y-1 shadow-lg shadow-[#4c0bd9]/15">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="w-12 h-12 shrink-0 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-2xl">
+                                🎮
+                            </span>
+                            <span class="px-3 py-1 rounded-full bg-[#0b031d] border border-violet-500/25 text-xs font-mono text-violet-300 truncate">
+                                sps.html
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="font-display text-xl sm:text-2xl font-bold text-white group-hover:text-indigo-300 transition-colors">SPS Games</h3>
+                            <p class="text-sm sm:text-base text-violet-100/75 mt-2 leading-relaxed">
+                                A fun gaming hub I coded where you can jump in and play right away—no heavy downloads, just fast, enjoyable games built to run smoothly in your browser.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="pt-2">
+                        <a href="sps.html" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-md shadow-indigo-600/25 transition-all active:scale-[0.98]">
+                            <span>Visit Site</span>
+                            <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Project 4: event.html -->
+                <article class="group bg-[#12062b]/85 border border-violet-500/25 hover:border-emerald-400/60 rounded-3xl p-5 sm:p-7 flex flex-col justify-between gap-6 transition-all hover:-translate-y-1 shadow-lg shadow-[#4c0bd9]/15">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="w-12 h-12 shrink-0 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-2xl">
+                                📅
+                            </span>
+                            <span class="px-3 py-1 rounded-full bg-[#0b031d] border border-violet-500/25 text-xs font-mono text-violet-300 truncate">
+                                event.html
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="font-display text-xl sm:text-2xl font-bold text-white group-hover:text-emerald-300 transition-colors">Events Page</h3>
+                            <p class="text-sm sm:text-base text-violet-100/75 mt-2 leading-relaxed">
+                                A dedicated events page I put together to highlight special occasions, cultural stories, and important dates in an easy-to-read layout.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="pt-2">
+                        <a href="event.html" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-md shadow-emerald-600/25 transition-all active:scale-[0.98]">
+                            <span>Visit Site</span>
+                            <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Project 5: others.html (Other Projects Site) -->
+                <article id="other-projects" class="md:col-span-2 group bg-gradient-to-r from-[#17073b]/90 via-[#12062b]/90 to-[#1a0842]/90 border border-fuchsia-500/30 hover:border-fuchsia-400/70 rounded-3xl p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6 transition-all hover:-translate-y-1 shadow-lg shadow-[#4c0bd9]/20">
+                    <div class="space-y-3 max-w-2xl">
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <span class="w-12 h-12 shrink-0 rounded-2xl bg-fuchsia-500/15 border border-fuchsia-400/30 flex items-center justify-center text-2xl">
+                                🚀
+                            </span>
+                            <span class="px-3 py-1 rounded-full bg-[#0b031d] border border-fuchsia-500/30 text-xs font-mono text-fuchsia-300">
+                                others.html
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="font-display text-xl sm:text-2xl font-bold text-white group-hover:text-fuchsia-300 transition-colors">Other Projects</h3>
+                            <p class="text-sm sm:text-base text-violet-100/75 mt-1.5 leading-relaxed">
+                                Explore more of my experiments, mini-tools, and creative coding builds—all collected together on my dedicated Other Projects page!
+                            </p>
+                        </div>
+                    </div>
+                    <div class="shrink-0">
+                        <a href="others.html" class="inline-flex items-center justify-center gap-2 w-full md:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-[#4c0bd9] hover:from-fuchsia-500 hover:to-violet-600 text-white font-semibold text-sm shadow-md shadow-fuchsia-600/25 transition-all active:scale-[0.98]">
+                            <span>Visit Site</span>
+                            <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </a>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- INTERACTIVE SCIENCE CORNER -->
+        <section id="science" class="scroll-mt-24">
+            <div class="bg-[#12062b]/90 border border-violet-500/30 rounded-3xl p-5 sm:p-10 shadow-xl shadow-[#4c0bd9]/15 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <p class="text-sm font-semibold uppercase tracking-wider text-violet-300">Science Corner</p>
+                        <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Bet You Didn't Know This!</h2>
+                    </div>
+                    <button id="next-fact-btn" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-gradient-to-r from-[#4c0bd9] to-violet-600 hover:from-violet-600 hover:to-fuchsia-600 text-white font-semibold text-sm shadow-lg shadow-[#4c0bd9]/30 transition-all active:scale-95 shrink-0">
+                        <span>⚡ Show Another Science Fact</span>
+                    </button>
+                </div>
+
+                <!-- Dynamic Fact Display Box -->
+                <div class="bg-[#090218]/80 border border-violet-500/25 rounded-2xl p-5 sm:p-6">
+                    <p id="science-fact-text" class="text-base sm:text-lg text-violet-100 leading-relaxed">
+                        The Sun shouldn't actually be hot enough to fuse hydrogen atoms on its own—it only shines because of a bizarre quantum physics trick called <strong class="text-amber-300">quantum tunneling</strong>, where particles literally pass through energy barriers like ghosts!
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONTACT & SOCIALS SECTION (GitHub + Email) -->
+        <section id="contact" class="space-y-6 sm:space-y-8 scroll-mt-24">
+            <div class="space-y-2">
+                <p class="text-sm font-semibold uppercase tracking-wider text-violet-300">Get In Touch</p>
+                <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">Connect With Me</h2>
+                <p class="text-violet-200/75 max-w-2xl text-sm sm:text-base">
+                    Want to check out my code on GitHub or reach out via email? Here is where you can find me!
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                <!-- GitHub Profile Card -->
+                <div class="bg-[#12062b]/90 border border-violet-500/25 hover:border-violet-400/60 rounded-3xl p-5 sm:p-7 flex flex-col justify-between gap-6 transition-all hover:-translate-y-1 shadow-lg shadow-[#4c0bd9]/15">
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-12 h-12 shrink-0 rounded-2xl bg-[#090218] border border-violet-400/30 flex items-center justify-center text-white">
+                                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
+                                </svg>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="text-xs uppercase tracking-wider text-violet-300/75 font-semibold">GitHub</p>
+                                <h3 class="font-display text-lg sm:text-xl font-bold text-white truncate">@LightningSoham</h3>
+                            </div>
+                        </div>
+                        <p class="text-sm sm:text-base text-violet-100/75 leading-relaxed">
+                            Browse my repositories, source code, and upcoming web projects over at <span class="text-violet-200 font-mono text-xs sm:text-sm break-all">github.com/LightningSoham</span>.
+                        </p>
+                    </div>
+                    <div>
+                        <a href="https://github.com/LightningSoham" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#4c0bd9] to-violet-600 hover:from-violet-600 hover:to-fuchsia-600 text-white font-semibold text-sm shadow-md shadow-[#4c0bd9]/30 transition-all active:scale-[0.98]">
+                            <span>Visit GitHub Profile</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Email Contact Card -->
+                <div class="bg-[#12062b]/90 border border-violet-500/25 hover:border-amber-400/60 rounded-3xl p-5 sm:p-7 flex flex-col justify-between gap-6 transition-all hover:-translate-y-1 shadow-lg shadow-[#4c0bd9]/15">
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-12 h-12 shrink-0 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                                </svg>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="text-xs uppercase tracking-wider text-amber-300/80 font-semibold">Email</p>
+                                <h3 class="font-display text-lg sm:text-xl font-bold text-white">Send a Message</h3>
+                            </div>
+                        </div>
+                        <p class="text-sm sm:text-base text-violet-100/75 leading-relaxed">
+                            Reach out directly at <a href="mailto:advocatepradnyadeshmukh@gmail.com" class="text-amber-300 hover:text-amber-200 underline decoration-amber-400/40 underline-offset-4 break-all font-medium">advocatepradnyadeshmukh@gmail.com</a>.
+                        </p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <a href="mailto:advocatepradnyadeshmukh@gmail.com" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm shadow-md shadow-amber-600/25 transition-all active:scale-[0.98]">
+                            <span>Email Me</span>
+                        </a>
+                        <button id="copy-email-btn" type="button" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-[#1d0b45] hover:bg-[#2a1163] border border-violet-500/30 text-violet-100 font-semibold text-sm transition-all active:scale-[0.98]">
+                            <span>📋 Copy Email</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-violet-500/20 mt-14 sm:mt-16 bg-[#070210]/80 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-violet-300/75 text-center sm:text-left">
+            <p>Developed by <span class="text-white font-semibold">Soham Deshmukh</span> &bull; Proudly Indian 🇮🇳</p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <a href="https://github.com/LightningSoham" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-[#160836] hover:bg-[#230e54] border border-violet-500/25 text-violet-100 transition-colors">
+                    GitHub
+                </a>
+                <a href="mailto:advocatepradnyadeshmukh@gmail.com" class="px-4 py-2.5 rounded-xl bg-[#160836] hover:bg-[#230e54] border border-violet-500/25 text-violet-100 transition-colors">
+                    Email
+                </a>
+                <a href="#top" class="px-4 py-2.5 rounded-xl bg-[#160836] hover:bg-[#230e54] border border-violet-500/25 text-violet-100 transition-colors">
+                    Back to Top ↑
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Interactive JavaScript -->
+    <script>
+        // ==========================================
+        // 1. Custom Toast Notification Utility
+        // ==========================================
+        let toastTimeout = null;
+        function showToast(message, icon = '⚡') {
+            const toastBox = document.getElementById('toast-box');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            if (!toastBox || !toastMsg) return;
+
+            toastIcon.textContent = icon;
+            toastMsg.textContent = message;
+            toastBox.classList.remove('hidden');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastBox.classList.add('hidden');
+            }, 4000);
+        }
+
+        // ==========================================
+        // 2. Mobile Navigation Menu Toggle
+        // ==========================================
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const menuOpenIcon = document.getElementById('menu-open-icon');
+        const menuCloseIcon = document.getElementById('menu-close-icon');
+        const mobileLinks = document.querySelectorAll('.mobile-link');
+
+        function setMobileMenuState(isOpen) {
+            if (!mobileMenu || !mobileMenuBtn) return;
+            mobileMenu.classList.toggle('hidden', !isOpen);
+            mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+            if (menuOpenIcon && menuCloseIcon) {
+                menuOpenIcon.classList.toggle('hidden', isOpen);
+                menuCloseIcon.classList.toggle('hidden', !isOpen);
+            }
+        }
+
+        if (mobileMenuBtn && mobileMenu) {
+            mobileMenuBtn.addEventListener('click', () => {
+                const isCurrentlyHidden = mobileMenu.classList.contains('hidden');
+                setMobileMenuState(isCurrentlyHidden);
+            });
+
+            // Close mobile menu when a link is tapped
+            mobileLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    setMobileMenuState(false);
+                });
+            });
+        }
+
+        // ==========================================
+        // 3. Bansuri.mp3 Custom Audio Player Logic
+        // ==========================================
+        const audio = document.getElementById('bansuri-track');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const seekBar = document.getElementById('seek-bar');
+        const volumeSlider = document.getElementById('volume-slider');
+        const currentTimeEl = document.getElementById('current-time');
+        const totalDurationEl = document.getElementById('total-duration');
+        const audioStatusEl = document.getElementById('audio-status');
+        const audioErrorMsg = document.getElementById('audio-error-msg');
+
+        // Helper: Format seconds into M:SS
+        function formatTime(seconds) {
+            if (isNaN(seconds) || !isFinite(seconds)) return '0:00';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        // Helper: Toggle Play/Pause icons
+        function updatePlayButtonUI(isPlaying) {
+            if (isPlaying) {
+                iconPlay.classList.add('hidden');
+                iconPause.classList.remove('hidden');
+                audioStatusEl.textContent = 'Now Playing • Bansuri.mp3';
+            } else {
+                iconPlay.classList.remove('hidden');
+                iconPause.classList.add('hidden');
+                audioStatusEl.textContent = 'Paused • Bansuri.mp3';
+            }
+        }
+
+        if (audio && playPauseBtn) {
+            // Play / Pause button click handler with error handling
+            playPauseBtn.addEventListener('click', async () => {
+                try {
+                    if (audio.paused) {
+                        await audio.play();
+                        audioErrorMsg.classList.add('hidden');
+                        updatePlayButtonUI(true);
+                    } else {
+                        audio.pause();
+                        updatePlayButtonUI(false);
+                    }
+                } catch (err) {
+                    updatePlayButtonUI(false);
+                    audioStatusEl.textContent = 'File not found • Bansuri.mp3';
+                    audioErrorMsg.classList.remove('hidden');
+                    showToast('Make sure Bansuri.mp3 is in the same folder as this page!', '🎵');
+                }
+            });
+
+            // When audio metadata loads, display total duration
+            audio.addEventListener('loadedmetadata', () => {
+                totalDurationEl.textContent = formatTime(audio.duration);
+                audioErrorMsg.classList.add('hidden');
+            });
+
+            // Update progress bar as track plays
+            audio.addEventListener('timeupdate', () => {
+                if (audio.duration) {
+                    const progress = (audio.currentTime / audio.duration) * 100;
+                    seekBar.value = progress;
+                    currentTimeEl.textContent = formatTime(audio.currentTime);
+                }
+            });
+
+            // Reset UI when track finishes
+            audio.addEventListener('ended', () => {
+                updatePlayButtonUI(false);
+                seekBar.value = 0;
+                currentTimeEl.textContent = '0:00';
+                audioStatusEl.textContent = 'Finished • Tap to replay';
+            });
+
+            // Seek bar interaction
+            seekBar.addEventListener('input', () => {
+                if (audio.duration) {
+                    audio.currentTime = (seekBar.value / 100) * audio.duration;
+                }
+            });
+
+            // Volume slider interaction
+            if (volumeSlider) {
+                volumeSlider.addEventListener('input', () => {
+                    audio.volume = volumeSlider.value;
+                });
+            }
+
+            // Detect missing file error
+            audio.addEventListener('error', () => {
+                audioStatusEl.textContent = 'Waiting for Bansuri.mp3 in folder';
+            });
+        }
+
+        // ==========================================
+        // 4. Copy Email to Clipboard Button
+        // ==========================================
+        const copyEmailBtn = document.getElementById('copy-email-btn');
+        const contactEmail = 'advocatepradnyadeshmukh@gmail.com';
+
+        if (copyEmailBtn) {
+            copyEmailBtn.addEventListener('click', async () => {
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(contactEmail);
+                        showToast('Email copied to clipboard!', '📋');
+                    } else {
+                        // Fallback for older mobile browsers
+                        const tempInput = document.createElement('textarea');
+                        tempInput.value = contactEmail;
+                        tempInput.style.position = 'fixed';
+                        tempInput.style.opacity = '0';
+                        document.body.appendChild(tempInput);
+                        tempInput.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(tempInput);
+                        showToast('Email copied to clipboard!', '📋');
+                    }
+                } catch (err) {
+                    showToast('Email: advocatepradnyadeshmukh@gmail.com', '✉️');
+                }
+            });
+        }
+
+        // ==========================================
+        // 5. Interactive Science Facts Corner
+        // ==========================================
+        const scienceFacts = [
+            "Light travels nearly a million times faster than sound through the air. Even though both happen at the exact same moment in a storm, you see the flash right away and wait seconds for the sound to catch up.",
+            "Because of Einstein's General Relativity, time actually ticks slightly faster at the top of Mount Everest than at sea level. Gravity literally slows down time!",
+            "The human brain runs on roughly 20 watts using about 86 billion living neurons that blend electrical spikes with chemical signals, whereas large AI models need thousands of power-hungry chips running heavy math. Your brain also learns from small experiences and reuses past skills naturally, while AI requires massive data and repeated training steps.",
+            "Every time you shuffle a standard 52-card deck thoroughly, the exact order of cards you get has almost certainly never existed in the entire history of the universe (there are 52! combinations).",
+            "Hot water can sometimes freeze faster than cold water under certain conditions. Scientists call this the Mpemba Effect, and physicists are still debating all the exact reasons why it happens!",
+            "Why helium makes voices sound squeaky: Sound travels much faster through lightweight helium than through regular air. This boosts the higher, sharper tones in your throat, making your voice sound thin and cartoonish."
+        ];
+
+        let currentFactIndex = 0;
+        const factTextEl = document.getElementById('science-fact-text');
+        const nextFactBtn = document.getElementById('next-fact-btn');
+
+        if (nextFactBtn && factTextEl) {
+            nextFactBtn.addEventListener('click', () => {
+                currentFactIndex = (currentFactIndex + 1) % scienceFacts.length;
+                factTextEl.textContent = scienceFacts[currentFactIndex];
+            });
+        }
+    </script>
+</body>
+</html>
